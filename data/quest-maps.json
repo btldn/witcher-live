@@ -4847,7 +4847,7 @@
    ],
    "approx": false
   },
-  "[\"Новиград · площадь Иерарха\",\"Кузнец на рынке\",\"novigrad_market_smith_01\",\"random\"]": {
+  "[\"Новиград · рыбный рынок\",\"Кузнец на северо-востоке рынка\",\"novigrad_market_smith_01\",\"random\"]": {
    "region": "velen-novigrad",
    "pins": [
     [

@@ -5203,6 +5203,13 @@
           "kind": "random"
         },
         {
+          "place": "Рудник",
+          "who": "Кузнец",
+          "tag": "rudnik_blacksmith_01",
+          "kind": "random",
+          "ifReward": true
+        },
+        {
           "place": "Беньковое",
           "who": "Прорицатель",
           "kind": "win",
@@ -5220,13 +5227,32 @@
           "place": "Большие Сучья",
           "who": "Кузнец",
           "tag": "snots_blacksmith_01",
-          "kind": "random"
+          "kind": "random",
+          "aliases": [
+            "sq104_villager_1",
+            "snots_blacksmith_01_sq104_shared"
+          ]
         },
         {
           "place": "Нильфгаардский лагерь",
           "who": "Квартирмейстер",
           "tag": "mq1051_nilfgaard_officer",
           "kind": "random"
+        },
+        {
+          "place": "Штейгеры",
+          "who": "Купец",
+          "tag": "borrows_shopkeep_01",
+          "kind": "random",
+          "note": "Лучше сыграть до завершения «Хозяек Леса».",
+          "risk": true
+        },
+        {
+          "place": "Яворник",
+          "who": "Бронник после освобождения",
+          "tag": "barons_keep_armorer_01",
+          "kind": "random",
+          "note": "Если победа не отметилась, поставь галочку вручную. Игра может записать награду на квартирмейстера Врониц."
         },
         {
           "place": "Веленские игроки",
@@ -5361,9 +5387,15 @@
           "kind": "random"
         },
         {
-          "place": "Новиград · площадь Иерарха",
-          "who": "Кузнец на рынке",
+          "place": "Новиград · рыбный рынок",
+          "who": "Кузнец на северо-востоке рынка",
           "tag": "novigrad_market_smith_01",
+          "kind": "random"
+        },
+        {
+          "place": "Новиград · рыбный рынок",
+          "who": "Торговец на северо-западе рынка",
+          "tag": "novigrad_market_trader_01",
           "kind": "random"
         },
         {
@@ -5381,6 +5413,12 @@
           "place": "Новиград · порт",
           "who": "Корчмарь в «Золотом осетре»",
           "tag": "novigrad_citizen_district_golden_sturgeon_inkeeper_01",
+          "kind": "random"
+        },
+        {
+          "place": "Новиград · порт",
+          "who": "Хозяйка «Хромоножки Катарины»",
+          "tag": "novi_brothel_dist_pegleg_peggys",
           "kind": "random"
         },
         {
@@ -5408,6 +5446,31 @@
           "cards": [
             11
           ]
+        },
+        {
+          "place": "Новиград · к северу от «Золотого осетра»",
+          "who": "Кузнец",
+          "tag": "novigrad_citizen_district_regular_smith_01",
+          "kind": "random"
+        },
+        {
+          "place": "Новиград · к северу от «Золотого осетра»",
+          "who": "Купец в лавке",
+          "tag": "novigrad_citizen_district_shopkeeper_01",
+          "kind": "random"
+        },
+        {
+          "place": "Новиград · к северу от «Золотого осетра»",
+          "who": "Торговец рыбой у причала",
+          "tag": "novigrad_market_trader_02",
+          "kind": "random"
+        },
+        {
+          "place": "Новиград · окраины",
+          "who": "Купец за южными воротами",
+          "tag": "toderas_village_trader_01",
+          "kind": "random",
+          "ifReward": true
         },
         {
           "place": "Новиград · город",
@@ -5456,6 +5519,47 @@
           "who": "Алхимик на Храмовом острове",
           "tag": "novi_temple_dist_alchemist_01",
           "kind": "random"
+        },
+        {
+          "place": "Новиград · город",
+          "who": "Корчмарь в «Нигде»",
+          "tag": "novigrad_poor_district_nowhere_01",
+          "kind": "random",
+          "aliases": [
+            "novigrad_poor_district_nowhere_01 "
+          ]
+        },
+        {
+          "place": "Новиград · город",
+          "who": "Торговец напротив ростовщика",
+          "tag": "novi_junk_seller",
+          "kind": "random"
+        },
+        {
+          "place": "Новиград · город",
+          "who": "Торговец в Гнилой Роще",
+          "tag": "q301_shady_merchant",
+          "kind": "random"
+        },
+        {
+          "place": "Новиград · город",
+          "who": "Купец на рынке у Третогорских ворот",
+          "tag": "novigrad_market_trader_03",
+          "kind": "random"
+        },
+        {
+          "place": "Новиград · город",
+          "who": "Корчмарь «Зимородка»",
+          "tag": "kingfisher_replacement_01",
+          "kind": "random",
+          "ifReward": true
+        },
+        {
+          "place": "Новиград · город",
+          "who": "Корчмарь в заведении Лютика",
+          "tag": "novi_brothel_dist_dandelions_brothel_01",
+          "kind": "random",
+          "ifReward": true
         },
         {
           "place": "«Семь котов»",
@@ -5621,12 +5725,32 @@
           ]
         },
         {
+          "place": "Ард Скеллиг · у частокола",
+          "who": "Травник после освобождения",
+          "tag": "herbalist_community_herbalist_01",
+          "kind": "random"
+        },
+        {
+          "place": "Нильфгаардский флот",
+          "who": "Квартирмейстер",
+          "tag": "q501_nilfgaard_quartermaster",
+          "kind": "random",
+          "ifReward": true
+        },
+        {
           "place": "Гединейт",
           "who": "Друид, «Шоковая терапия»",
           "kind": "quest",
           "cards": [
             303
           ]
+        },
+        {
+          "place": "Гединейт",
+          "who": "Гремист · дополнительная награда",
+          "tag": "gremista",
+          "kind": "random",
+          "ifReward": true
         },
         {
           "place": "Аринбьорн",
@@ -5788,6 +5912,13 @@
           "kind": "random"
         },
         {
+          "place": "Ларвик",
+          "who": "Кузнец",
+          "tag": "larvik_smith_01",
+          "kind": "random",
+          "note": "Если победа не отметилась, поставь галочку вручную. Игра может записать награду на квартирмейстера Врониц."
+        },
+        {
           "place": "Ферлунд",
           "who": "Кузнец",
           "tag": "ferlund_blacksmith_01",
@@ -5816,6 +5947,13 @@
           "who": "Купец",
           "tag": "fyresdal_shopkeeper_01",
           "kind": "random"
+        },
+        {
+          "place": "Фирсдаль",
+          "who": "Кузнец",
+          "tag": "fyresdal_smith_01",
+          "kind": "random",
+          "note": "Если победа не отметилась, поставь галочку вручную. Игра может записать награду на квартирмейстера Врониц."
         },
         {
           "place": "Порт Гольмштейна",

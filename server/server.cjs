@@ -89,7 +89,13 @@ function gwentState(save,collection,book=data.gwent){
  }
  const keys=new Set(['skel_gwint_base_deck_given']);
  for(const [key] of book.pool)keys.add('merchant_card_'+key+'_already_given');
- for(const row of Object.values(book.areas).flat())if(row.tag)keys.add('merchant_card_'+row.tag+'_card_already_given');
+ // Alternative quest scenes can pay out under another name for the same NPC.
+ const opponentKeys=new Map();
+ for(const row of Object.values(book.areas).flat())if(row.tag){
+  const names=[row.tag,...(row.aliases||[])].map(tag=>'merchant_card_'+tag+'_card_already_given');
+  opponentKeys.set(row.tag,names);
+  for(const name of names)keys.add(name);
+ }
  const flags=new Set();
  for(const key of keys)if((save.facts[key]||[]).reduce((a,b)=>a+b,0)>0)flags.add(key);
  // The general fact reader only handles one-byte lengths. 64+ characters
@@ -105,9 +111,7 @@ function gwentState(save,collection,book=data.gwent){
   if(sum>0)flags.add(key);
  }
  const players=[],rewards=[];
- for(const row of Object.values(book.areas).flat()){
-  if(row.tag&&flags.has('merchant_card_'+row.tag+'_card_already_given'))players.push(row.tag);
- }
+ for(const [tag,names] of opponentKeys)if(names.some(name=>flags.has(name)))players.push(tag);
  for(const [key] of book.pool)if(flags.has('merchant_card_'+key+'_already_given'))rewards.push(key);
  return {copies,players,rewards,deck:flags.has('skel_gwint_base_deck_given')};
 }

@@ -24,6 +24,7 @@ const Gwent=(()=>{
   const randomLeft=book.pool.filter(([key])=>!rewards.has(key));
   const closed=snapshot&&randomLeft.length===0;
   for(const row of local){
+   if(row.ifReward&&!players.has(row.tag))continue;
    if(!places.has(row.place))places.set(row.place,[]);
    const done=row.kind==='random'?closed||isChecked([playerId(row)]):
     row.kind==='deck'?snapshot?.deck:row.kind==='match'?players.has(row.tag):row.cards.every(has);
@@ -101,7 +102,7 @@ const Gwent=(()=>{
    if(snapshot)pool.append(note(m.closed?'Новых карт за эти партии уже не будет.':'Осталось получить · '+Object.entries(left).map(([id,rows])=>book.names[id]+(rows.length>1?' ×'+rows.length:'')).sort((a,b)=>a.localeCompare(b,'ru')).join(', ')));
   }
   root.append(el('h3','gw-heading gw-places','Где получить'));
-  if(m.hasRandom)root.append(note('Обычные соперники отмечаются по выдаче награды. Указана часть игроков. Доступность партии зависит от этапа игры.'));
+  if(m.hasRandom)root.append(note('Соперники отмечаются по полученной награде. Если игра не записала победу, отметь её вручную. Доступность партий зависит от сюжета.'));
   let shown=0;
   for(const [place,rows] of m.places){
    const visible=rows.filter(row=>!hide||!row.done);
@@ -153,7 +154,7 @@ const Gwent=(()=>{
     body.append(el('h4','gw-players','За случайную карту'));
     if(m.closed)body.append(note('Все случайные награды получены. Обычных игроков можно пропустить.'));
     for(const row of m.closed?players.filter(row=>entryId(row)===journalTarget):players){
-     const entry=makeQuestRow([playerId(row),row.who,'']);
+     const entry=makeQuestRow([playerId(row),row.who,row.done?'':row.note||'']);
      const mapButton=gwentMapButton(row);
      if(mapButton){
       entry.classList.add('with-hint');
