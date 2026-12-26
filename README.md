@@ -124,3 +124,13 @@ node --test tests/*.test.cjs
 ```
 
 Для интерактивных карт используется [Leaflet](Leaflet-LICENSE.txt).
+
+### Формат коммитов
+
+Пиши заголовок в формате `тип: краткое описание`. Выбери один тип по основной цели изменения.
+
+| Тип | Когда использовать | Пример |
+| --- | --- | --- |
+| `feat` | Новая функциональность | `feat: add interactive quest maps` |
+| `fix` | Исправление ошибки | `fix: restore map markers after switching regions` |
+| `chore` | Документация, настройки и обслуживание проекта | `chore: document commit conventions` |
