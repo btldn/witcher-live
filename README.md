@@ -127,10 +127,26 @@ node --test tests/*.test.cjs
 
 ### Формат коммитов
 
-Пиши заголовок в формате `тип: краткое описание`. Выбери один тип по основной цели изменения.
+Используем [Conventional Commits](https://www.conventionalcommits.org/ru/v1.0.0/). Пиши заголовок на английском в формате `type: description` или `type(scope): description`. Начинай описание с глагола в повелительном наклонении и не ставь точку в конце. Область в скобках помогает уточнить, какую часть проекта затрагивает изменение.
 
 | Тип | Когда использовать | Пример |
 | --- | --- | --- |
 | `feat` | Новая функциональность | `feat: add interactive quest maps` |
-| `fix` | Исправление ошибки | `fix: restore map markers after switching regions` |
-| `chore` | Документация, настройки и обслуживание проекта | `chore: document commit conventions` |
+| `fix` | Исправление ошибки | `fix(map): restore markers after switching regions` |
+| `docs` | Документация | `docs: explain how to start the tracker` |
+| `style` | Форматирование кода | `style: align indentation in the save reader` |
+| `refactor` | Изменение структуры кода без изменения поведения | `refactor(server): extract route handlers` |
+| `perf` | Оптимизация | `perf(map): cache atlas tiles` |
+| `test` | Тесты | `test: cover incomplete saves` |
+| `build` | Сборка и зависимости | `build: update Leaflet` |
+| `ci` | Автоматические проверки и выпуск | `ci: run tests on pull requests` |
+| `revert` | Отмена коммита | `revert: restore the previous map layout` |
+| `chore` | Прочее обслуживание проекта | `chore: ignore local backups` |
+
+Для несовместимого изменения поставь `!` перед двоеточием и объясни, как перейти на новую версию. Например,
+
+```text
+feat(api)!: rename the checklist endpoint
+
+BREAKING CHANGE: Use /api/checklist instead of /api/items.
+```
