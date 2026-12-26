@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Белый Сад · чек-лист по сохранению</title>
+<link rel="icon" href="/images/white-orchard.png">
+<link rel="preload" as="image" href="/images/board.webp">
+<link rel="preload" as="image" href="/images/parchment.webp">
+<link rel="stylesheet" href="/styles/main.css">
+<template id="category-frame">
+<svg class="frame" aria-hidden="true" viewBox="0 0 400 56" preserveAspectRatio="none">
+ <polygon points="1,28 16,1 384,1 399,28 384,55 16,55" vector-effect="non-scaling-stroke"/>
+ <polygon points="5,28 18,4 382,4 395,28 382,52 18,52" fill="none" stroke="#b69b68" vector-effect="non-scaling-stroke"/>
+</svg>
+<svg class="category-icon" aria-hidden="true" viewBox="0 0 24 24"><path/></svg>
+</template>
+<div id="loader" role="status"><span>Открываю журнал…</span></div>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+ <filter id="paper-edge">
+  <feComponentTransfer>
+   <feFuncA type="linear" slope="5" intercept="-2.5"/>
+  </feComponentTransfer>
+ </filter>
+</svg>
+<main>
+<div class="sheet"><div class="pins" aria-hidden="true"></div><aside>
+<div class="region"><h1>
+<img id="crest" src="/images/white-orchard.png" width="61" height="63" alt=""><button id="region-name" popovertarget="regions" title="Выбрать локацию">Белый Сад</button></h1>
+<div id="regions" popover aria-label="Локации"></div>
+<div id="counter" aria-live="polite"></div>
+<div id="markers" aria-live="polite" title="Зачищенные места по последнему сохранению">
+<svg width="21" height="23" viewBox="0 0 22 24" aria-hidden="true" fill="currentColor">
+<path d="M11 0 22 12 11 24 0 12Z"/>
+<path d="M8 9a3 3 0 1 1 5 2.2c-1.4 1-2 1.3-2 3" fill="none" stroke="#f5e6c7" stroke-width="2"/>
+<circle cx="11" cy="17" r="1.15" fill="#f5e6c7"/></svg>
+Зачищено <strong id="marker-count">—</strong></div></div>
+<progress id="progress" aria-label="Выполненные пункты"></progress>
+<nav id="categories" aria-label="Разделы журнала"></nav>
+</aside></div>
+<div class="sheet"><div class="pins" aria-hidden="true"></div><article>
+<div class="tools"><h2 id="heading"></h2><button id="filter" aria-pressed="false">Скрыть выполненные</button>
+<div id="format" hidden role="group" aria-label="Форматирование">
+<button data-command="bold" title="Жирный (Ctrl+B или **текст**)" aria-label="Жирный"><b>Ж</b></button>
+<button data-command="italic" title="Курсив (Ctrl+I или *текст*)" aria-label="Курсив"><i>К</i></button>
+<button data-command="h3" title="Заголовок (# и пробел)" aria-label="Заголовок"><b>H</b></button>
+<button data-command="tasks" title="Чек-лист ([] и пробел). Ctrl+Enter — отметить" aria-label="Чек-лист"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="m8 12 3 3 6-7"/></svg></button>
+<button data-command="blockquote" title="Цитата (> и пробел)" aria-label="Цитата">❞</button>
+<button data-command="insertUnorderedList" title="Маркированный список (- и пробел)" aria-label="Маркированный список"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></svg></button>
+<button data-command="insertOrderedList" title="Нумерованный список (1. и пробел)" aria-label="Нумерованный список"><svg viewBox="0 0 24 24"><path d="M9 7h12M9 17h12M2 5l2-1v6M2 15c0-3 5-2 3 1l-3 3h4"/></svg></button>
+<button data-command="removeFormat" title="Убрать оформление выделенного текста" aria-label="Убрать оформление"><svg viewBox="0 0 24 24"><path d="M3 5h14M11 5L7 19M14 14l6 6m0-6-6 6"/></svg></button>
+</div></div>
+<div id="pages">
+<div id="groups"></div>
+<p hidden id="empty">Все пункты раздела отмечены.</p>
+<div class="notice"><p>После охоты на грифона заверши эти задания до последнего разговора с Весемиром в корчме.</p></div>
+
+<div hidden id="notes" role="textbox" aria-multiline="true" contenteditable="true" aria-label="Мои заметки"></div>
+</div>
+</article></div>
+<div class="bar"><p id="connection" role="status" class="connection">Проверяю сохранение…</p>
+<div class="playtime" role="group" aria-label="Время в игре">
+<svg class="hourglass" width="18" height="24" viewBox="0 0 18 24" aria-hidden="true">
+ <path d="M1 2h16M1 22h16M3 2c0 7 3 7 6 10-3 3-6 3-6 10M15 2c0 7-3 7-6 10 3 3 6 3 6 10" fill="none" stroke="currentColor" stroke-width="1.5"/>
+ <path fill="currentColor" d="M5.5 6h7L9 10zM5 20l4-4 4 4z"/>
+</svg>
+<span id="play-clock" role="timer" aria-label="Время в игре">00:00:00</span>
+<button id="play-toggle">Старт</button>
+<button id="play-reset" aria-label="Сбросить время" title="Сбросить время" disabled>
+<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 3v5h5M3 8a7 7 0 1 1 0 5"/></svg>
+</button>
+</div>
+<div class="actions"><button id="refresh" disabled>Обновить</button><button id="options">Настройки</button></div></div>
+<dialog id="settings" aria-label="Настройки">
+<div class="tools"><h2>Настройки</h2><form method="dialog"><button>Закрыть</button></form></div>
+<label for="steam">Аккаунт Steam</label>
+<select id="steam"><option value="">Автоматически</option></select>
+<p id="save-info" class="save">Нет данных о сохранении</p>
+<label class="refresh-switch"><input type="checkbox" role="switch" id="auto-refresh" checked> Автообновление раз в минуту</label>
+<p class="save">Сохранение и достижения Steam можно проверить в любой момент кнопкой «Обновить».</p>
+<section class="marks">
+<div class="time-heading">Игровое время
+<button id="time-open" aria-expanded="false" aria-controls="time-edit" aria-label="Изменить игровое время">
+<span id="time-current"></span>
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4M4 16l4 4"/></svg>
+</button></div>
+<form id="time-edit" hidden>
+<div class="time-fields">
+<div>
+<button type="button" data-step="1" aria-label="Прибавить час">+</button>
+<input id="time-hours" inputmode="numeric" maxlength="6" pattern="[0-9]{1,6}" required>
+<button type="button" data-step="-1" aria-label="Вычесть час">−</button>
+<label for="time-hours">Часы</label>
+</div>
+<div>
+<button type="button" data-step="1" aria-label="Прибавить минуту">+</button>
+<input id="time-minutes" inputmode="numeric" maxlength="2" pattern="[0-5]?[0-9]" required>
+<button type="button" data-step="-1" aria-label="Вычесть минуту">−</button>
+<label for="time-minutes">Минуты</label>
+</div>
+<div>
+<button type="button" data-step="1" aria-label="Прибавить секунду">+</button>
+<input id="time-seconds" inputmode="numeric" maxlength="2" pattern="[0-5]?[0-9]" required>
+<button type="button" data-step="-1" aria-label="Вычесть секунду">−</button>
+<label for="time-seconds">Секунды</label>
+</div>
+</div>
+<div class="actions">
+<button type="button" id="time-cancel">Отмена</button>
+<button type="submit">Сохранить</button>
+</div>
+</form>
+</section>
+<section class="marks">
+<p id="storage" class="storage" aria-live="polite">Ручные отметки и заметки хранятся в этом браузере.</p>
+<div class="actions"><button class="button" id="export">Скачать отметки</button><button class="button" id="import">Загрузить отметки</button><input id="file" type="file" accept="application/json,.json" hidden></div>
+</section>
+<footer>
+<details>
+<summary>Как работают отметки</summary>
+<p>✎ обозначает ручную отметку. Под названием остаётся статус из сохранения. Нажми ↶, чтобы отменить правку.</p>
+<p>Очки Мест Силы и череп проверяются по сохранению, а достижения — по локальному кешу Steam. Если данных не хватает, отметь пункт вручную.</p>
+<p>В списке учтены не все случайные сундуки и фоновые разговоры.</p>
+</details>
+<div class="sources"><a href="https://www.neoseeker.com/the-witcher-3-wild-hunt/walkthrough/White_Orchard_Secondary_Quests" target="_blank" rel="noopener">Перечень заданий региона</a><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3424924357" target="_blank" rel="noopener">Находки вне вопросительных знаков</a></div>
+</footer>
+</dialog></main>
+<script src="/scripts/client.js" defer></script>
+</html>
+
+
+

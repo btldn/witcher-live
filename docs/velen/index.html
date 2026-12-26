@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Велен · сравнение журналов</title>
+<link rel="stylesheet" href="style.css">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="night" color-interpolation-filters="sRGB"><feComponentTransfer>
+<feFuncR type="linear" slope=".36" intercept="-.154"/><feFuncG type="linear" slope=".35" intercept="-.142"/><feFuncB type="linear" slope=".34" intercept="-.128"/><feFuncA type="linear" slope="5" intercept="-2.5"/>
+</feComponentTransfer></filter>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="3"/></symbol>
+<symbol id="time" viewBox="0 0 24 24"><path d="M5 3h14M5 21h14M7 3v4l10 10v4M17 3v4L7 17v4"/></symbol>
+</defs></svg>
+<header><nav aria-label="Вариант дизайна"><button data-k="v1">I <span>Классика</span></button><button data-k="v2">II <span>По статусу</span></button><button data-k="v3">III <span>Цепочки</span></button></nav></header>
+<main><aside><div class="crest"><img src="assets/velen.png" alt="">Велен</div>
+<div id="sections"></div>
+<div class="legend"><h3>Обозначения</h3><p><i>◇</i> Ручная отметка</p><p><i>✓</i> Завершено по сюжету</p><p><i><svg><use href="#time"/></svg></i> Можно пропустить</p><p><i><svg><use href="#pin"/></svg></i> Где взять задание</p></div>
+<footer><p>Пробные отметки действуют до перезагрузки страницы.</p><button data-k="reset">Сбросить отметки</button></footer></aside>
+<article><div id="tools"></div><div id="list" tabindex="0" aria-label="Список заданий"></div></article></main>
+<div id="bottom"><span>Велен · прототип журнала</span><button data-k="theme">Светлая тема</button></div>
+<script src="data.js"></script><script src="journal.js"></script></html>

@@ -1,0 +1,46 @@
+{
+  "toussaint": {
+    "bob_place_of_power_igni_0001": "230bef9f5550a84f9f8d99400408ff9e",
+    "bob_place_of_power_yrden_0002": "086d212f4b95a7418e630efbcb94b7ea",
+    "bob_place_of_power_quen_0002": "3f94c32962b4d345bf9cf9faa2f788bd",
+    "bob_place_of_power_axii_0001": "b5e1ffd4f4ba0c4d9d323adffe030260",
+    "bob_place_of_power_aard_0001": "99f0c5aa6d7601499293837a901449f4"
+  },
+  "kaer-morhen": {
+    "km_mp_pop_igniii": "262ad1cd253c8e449812d73a4eb4b619"
+  },
+  "velen": {
+    "pop_yrden2_nml_mp": "27bb9158633d3b4cb8118b1fd1deddb2",
+    "pop_ignii2_nml_mp": "063604af0ec37540ab17f162791356d0",
+    "pop_quen2_nml_mp": "f9babdf79320194c8e7a64059f8bfc20",
+    "nml_pop_aard": "75e61c7c175e6844967493170b08b246",
+    "lw_ancient_castle_pop": "a1c30bf5737c6442a76958a2202457bd",
+    "nml_pop_axii": "811333dfd265cc4ba6cdd86873351413",
+    "nml_pop_yrden": "9b66f2dcdfe46d4ea8b7ce86880f03d2"
+  },
+  "novigrad": {
+    "nml_pop_ignii": "eaa8450704870d4cbec498c49648e600"
+  },
+  "white-orchard": {
+    "pop_quen2_prlg": "aee5dfb9c161104e9b2a24bfefe4b100",
+    "lw_ignii_prologue_01": "190f9d82e1be63489b2a1cb2b57730cf",
+    "lw_aard_prologue_02": "50f36180e07cfc4fb8753391e255c1c7",
+    "lw_quen_prologue_03": "d7be26cd84c1a344a720847ba2558f5c",
+    "lw_axii_prologue_04": "37aae784987a294baf96fdbdbcfa5884",
+    "lw_yrden_prologue_05": "47e5a3862458ff43b6adb1b077892fb5"
+  },
+  "skellige": {
+    "skl_pop_axii2_new": "694010a32114df43a1d0d5c71fba9e6f",
+    "skl_pop_quen2_new": "8233a43ebb3ef24d8ff8d45f5fa8386b",
+    "skl_pop_ignii2_new": "f9a8cf94aaba484da94c53dcde2cb8bf",
+    "skl_pop_yrden2_new": "cbabbc941a3498479a669d08e31a3a9e",
+    "pop_mp_igniii_skellige": "4211ca77cd2e4d4eafbde37214ea94ab",
+    "ard_skellig_pop_aard": "0b82a720d46ca64fbed5db2eecaa7f72",
+    "ard_skellig_pop_axii": "f08a423cbfcf7f46a0c8e0dd2d020e4e",
+    "pop_yrden_mp_skellige": "9f0773617a1d52469048842d131a8a59",
+    "pop_quen_skellige_mp": "ca0e65c3e6465449ba31c5ad1e9f1f2b"
+  },
+  "spiral": {
+    "MISSING_NAME_DC68A555-450512C2-0354139F-CDA274E2": "9725a75021001c449a1ad89b7c9fc59b"
+  }
+}

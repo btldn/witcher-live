@@ -1,0 +1,49 @@
+/* Keep the room for the hint button even when the header has a counter. */
+#groups {
+  --quest-gap: 20px;
+  --quest-action: 42px;
+  --quest-flag: 40px;
+}
+@media (max-width:850px) {
+  #groups { --quest-gap:12px }
+}
+@media (max-width:850px), (pointer:coarse) {
+  #groups { --quest-action:44px }
+}
+@media (max-width:540px) {
+  #groups { --quest-flag:26px }
+}
+#groups :is(.row,.quest-chain:not([open])>.chain-summary)[data-risk] {
+  padding-left:8px;
+}
+#groups .row[data-risk] .field { gap:var(--quest-gap) }
+#groups .quest-chain[data-chain]>.chain-summary {
+  grid-template-columns:22px minmax(0,1fr) auto;
+  column-gap:var(--quest-gap);
+  padding-inline:8px;
+}
+.quest-chain[data-chain]>.chain-summary>.chain-chevron { justify-self:center }
+.quest-chain[data-chain]:not([open])>.chain-summary[data-risk]>.chain-count {
+  min-width:var(--quest-action);
+  text-align:center;
+  margin-left:calc(var(--quest-flag) + 4px);
+}
+.quest-chain[data-chain]:not([open])>.chain-summary[data-risk]>.chain-preview {
+  margin-right:calc(var(--quest-action) + var(--quest-flag) + 8px);
+}
+.quest-chain[data-chain]>.chain-summary>.deadline-flag {
+  right:calc(12px + var(--quest-action));
+}
+.row[data-risk]:not(.with-hint):not(:has(.manual-reset))>.deadline-flag {
+  margin-inline-end:calc(var(--quest-flag) - 100% + 100% + var(--quest-action) + 4px - 35px);
+}
+.deadline-mark {
+  display:inline-block;
+  vertical-align:baseline;
+  letter-spacing:.035em;
+}
+.deadline-mark::before {
+  display:inline-block;
+  margin-right:8px;
+  vertical-align:middle;
+}

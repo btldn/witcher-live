@@ -1,0 +1,12 @@
+/.test/
+/logs/
+*.log
+/*.zip
+/journal-preview/
+/docs/ux/*.png
+node_modules/
+.env
+.env.*
+!.env.example
+*.sav
+__pycache__/
