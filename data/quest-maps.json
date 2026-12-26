@@ -4727,17 +4727,17 @@
    ],
    "approx": false
   },
-  "[\"Оксенфурт\",\"Травник у города\",\"whitebridge_herbalist_01\",\"random\"]": {
+  "[\"Оксенфурт\",\"Травник Отто Бамбер\",\"whitebridge_herbalist_01\",\"random\"]": {
    "region": "velen-novigrad",
    "pins": [
     [
      "velen-novigrad",
-     83.922268,
-     -168.075385,
-     "Оксенфурт"
+     83.911744,
+     -167.946257,
+     "Хижина травника"
     ]
    ],
-   "approx": true
+   "approx": false
   },
   "[\"Оксенфурт\",\"Купец\",\"whitebridge_general_store_01\",\"random\"]": {
    "region": "velen-novigrad",
