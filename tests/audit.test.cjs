@@ -28,7 +28,11 @@ test('Invalid imports leave existing marks intact and legacy imports still work'
  const code=fs.readFileSync(require.resolve('../public/scripts/client.js'),'utf8');
  const writes=[];
  const context=vm.createContext({
-  document:{getElementById:()=>({querySelectorAll:()=>[]})},
+  window:{addEventListener(){}},
+  document:{
+   documentElement:{dataset:{},style:{setProperty(){}}},
+   getElementById:()=>({querySelectorAll:()=>[],querySelector:()=>({}),style:{setProperty(){}},setAttribute(){}})
+  },
   localStorage:{getItem:()=>null,setItem:(key,value)=>writes.push(JSON.parse(value))}
  });
  vm.runInContext(code.slice(0,code.indexOf('\nopenJournal();')),context);

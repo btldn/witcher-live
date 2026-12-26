@@ -1,12 +1,15 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Белый Сад · чек-лист по сохранению</title>
 <link rel="icon" href="/images/white-orchard.png">
 <link rel="preload" as="image" href="/images/board.webp">
 <link rel="preload" as="image" href="/images/parchment.webp">
-<link rel="stylesheet" href="/styles/main.css">
+<link rel="stylesheet" href="/styles/leaflet.css">
+<link rel="stylesheet" href="/styles/main.css?v=region-header">
+<link rel="stylesheet" href="/styles/quest-map.css">
+<link rel="stylesheet" href="/styles/world-map.css">
 <template id="category-frame">
 <svg class="frame" aria-hidden="true" viewBox="0 0 400 56" preserveAspectRatio="none">
  <polygon points="1,28 16,1 384,1 399,28 384,55 16,55" vector-effect="non-scaling-stroke"/>
@@ -16,14 +19,24 @@
 </template>
 <div id="loader" role="status"><span>Открываю журнал…</span></div>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+ <g id="sun-icon"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.2 2.2m11.2 11.2 2.2 2.2m0-15.6-2.2 2.2M6.4 17.6l-2.2 2.2"/></g>
  <filter id="paper-edge">
   <feComponentTransfer>
+   <feFuncA type="linear" slope="5" intercept="-2.5"/>
+  </feComponentTransfer>
+ </filter>
+ <filter id="night-paper" color-interpolation-filters="sRGB">
+  <feComponentTransfer>
+   <feFuncR type="linear" slope=".36" intercept="-.154"/>
+   <feFuncG type="linear" slope=".35" intercept="-.142"/>
+   <feFuncB type="linear" slope=".34" intercept="-.128"/>
    <feFuncA type="linear" slope="5" intercept="-2.5"/>
   </feComponentTransfer>
  </filter>
 </svg>
 <main>
 <div class="sheet"><div class="pins" aria-hidden="true"></div><aside>
+<div class="region-header">
 <div class="region"><h1>
 <img id="crest" src="/images/white-orchard.png" width="61" height="63" alt=""><button id="region-name" popovertarget="regions" title="Выбрать локацию">Белый Сад</button></h1>
 <div id="regions" popover aria-label="Локации"></div>
@@ -34,11 +47,16 @@
 <path d="M8 9a3 3 0 1 1 5 2.2c-1.4 1-2 1.3-2 3" fill="none" stroke="#f5e6c7" stroke-width="2"/>
 <circle cx="11" cy="17" r="1.15" fill="#f5e6c7"/></svg>
 Зачищено <strong id="marker-count">—</strong></div></div>
+<div id="progress-meter" class="progress-meter" hidden>
 <progress id="progress" aria-label="Выполненные пункты"></progress>
+<span id="progress-label" aria-hidden="true"></span>
+</div>
+</div>
 <nav id="categories" aria-label="Разделы журнала"></nav>
 </aside></div>
 <div class="sheet"><div class="pins" aria-hidden="true"></div><article>
 <div class="tools"><h2 id="heading"></h2><button id="filter" aria-pressed="false">Скрыть выполненные</button>
+<select id="goods" aria-label="Что продать" hidden></select>
 <div id="format" hidden role="group" aria-label="Форматирование">
 <button data-command="bold" title="Жирный (Ctrl+B или **текст**)" aria-label="Жирный"><b>Ж</b></button>
 <button data-command="italic" title="Курсив (Ctrl+I или *текст*)" aria-label="Курсив"><i>К</i></button>
@@ -49,6 +67,16 @@
 <button data-command="insertOrderedList" title="Нумерованный список (1. и пробел)" aria-label="Нумерованный список"><svg viewBox="0 0 24 24"><path d="M9 7h12M9 17h12M2 5l2-1v6M2 15c0-3 5-2 3 1l-3 3h4"/></svg></button>
 <button data-command="removeFormat" title="Убрать оформление выделенного текста" aria-label="Убрать оформление"><svg viewBox="0 0 24 24"><path d="M3 5h14M11 5L7 19M14 14l6 6m0-6-6 6"/></svg></button>
 </div></div>
+<template id="deadline-heading">
+ <svg class="deadline-icon" aria-hidden="true" width="37" height="41" viewBox="0 0 36 40">
+  <path fill="#8a3722" stroke="#e9b46b" stroke-width="1.25" d="M18 1 35 20 18 39 1 20Z"/>
+  <path d="M16 10h4l-1 13h-2Z" fill="#ffdfa1"/>
+  <circle cx="18" cy="28" r="2" fill="#ffdfa1"/>
+ </svg>
+ <span class="deadline-caption">Можно пропустить сейчас<small></small></span>
+ <span class="deadline-count"></span>
+</template>
+<div id="deadline-dock"></div>
 <div id="pages">
 <div id="groups"></div>
 <p hidden id="empty">Все пункты раздела отмечены.</p>
@@ -58,7 +86,14 @@
 </div>
 </article></div>
 <div class="bar"><p id="connection" role="status" class="connection">Проверяю сохранение…</p>
-<div class="playtime" role="group" aria-label="Время в игре">
+<div class="playtime" role="group" aria-label="Статистика прохождения">
+<button id="deaths-open" type="button" aria-haspopup="dialog" aria-controls="deaths" title="Смерти за прохождение">
+ <svg width="21" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M7.5 18 4 16.4l.5-2.8A8.4 8.4 0 0 1 12 2a8.4 8.4 0 0 1 7.5 11.6l.5 2.8-3.5 1.6-.6 3.5H8.1zM10.6 19v2m2.8-2v2"/>
+  <path fill="currentColor" stroke="none" d="M6.5 10 11 11.3c.4 4.2-5.7 3.4-4.5-1.3Zm11 0-4.5 1.3c-.4 4.2 5.7 3.4 4.5-1.3ZM12 14l-1.6 3h3.2z"/>
+ </svg>
+ <span id="death-total">—</span>
+</button>
 <svg class="hourglass" width="18" height="24" viewBox="0 0 18 24" aria-hidden="true">
  <path d="M1 2h16M1 22h16M3 2c0 7 3 7 6 10-3 3-6 3-6 10M15 2c0 7-3 7-6 10 3 3 6 3 6 10" fill="none" stroke="currentColor" stroke-width="1.5"/>
  <path fill="currentColor" d="M5.5 6h7L9 10zM5 20l4-4 4 4z"/>
@@ -69,9 +104,42 @@
 <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 3v5h5M3 8a7 7 0 1 1 0 5"/></svg>
 </button>
 </div>
-<div class="actions"><button id="refresh" disabled>Обновить</button><button id="options">Настройки</button></div></div>
+<div class="actions"><button id="refresh" disabled>Обновить</button>
+<button id="theme-toggle" type="button">
+ <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <use class="sun" href="#sun-icon"/>
+  <path class="moon" d="M20.9 14.1A9.3 9.3 0 0 1 9.9 3.1a9.1 9.1 0 1 0 11 11Z"/>
+ </svg>
+ <span>Светлая тема</span>
+</button>
+<button id="options">Настройки</button><button id="shutdown" title="Остановить сервер чек-листа">Выключить сервер</button></div></div>
+<dialog id="deaths" aria-labelledby="deaths-heading">
+ <div class="tools"><h2 id="deaths-heading">Смерти за прохождение</h2><form method="dialog"><button>Закрыть</button></form></div>
+ <div class="death-line">Учтено игрой <span id="death-game">—</span></div>
+ <div class="death-line">Добавлено вручную
+  <div class="death-controls">
+   <button id="death-minus" type="button" aria-label="Убрать одну добавленную смерть" disabled>−</button>
+   <span id="death-extra">—</span>
+   <button id="death-plus" type="button" aria-label="Добавить одну неучтённую смерть" disabled>+</button>
+  </div>
+ </div>
+ <div class="death-line death-sum" aria-live="polite">Всего <strong id="death-sum">—</strong></div>
+ <p id="death-help"></p>
+</dialog>
 <dialog id="settings" aria-label="Настройки">
 <div class="tools"><h2>Настройки</h2><form method="dialog"><button>Закрыть</button></form></div>
+<div class="brightness">
+ <div class="brightness-heading">
+  <label for="brightness" id="brightness-label">Яркость тёмной темы</label>
+  <output for="brightness" id="brightness-value">100%</output>
+  <button type="button" id="brightness-reset" aria-label="Вернуть яркость к 100%" title="Вернуть 100%">Сбросить</button>
+ </div>
+ <div class="brightness-track">
+  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#sun-icon"/></svg>
+  <input id="brightness" type="range" min="20" max="120" step="1" value="100">
+  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#sun-icon"/></svg>
+ </div>
+</div>
 <label for="steam">Аккаунт Steam</label>
 <select id="steam"><option value="">Автоматически</option></select>
 <p id="save-info" class="save">Нет данных о сохранении</p>
@@ -124,6 +192,23 @@
 <div class="sources"><a href="https://www.neoseeker.com/the-witcher-3-wild-hunt/walkthrough/White_Orchard_Secondary_Quests" target="_blank" rel="noopener">Перечень заданий региона</a><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3424924357" target="_blank" rel="noopener">Находки вне вопросительных знаков</a></div>
 </footer>
 </dialog></main>
+<dialog id="quest-map" aria-labelledby="map-title" aria-describedby="map-start">
+ <div class="map-heading">
+  <div><span id="map-region"></span><h2 id="map-title"></h2></div>
+  <form method="dialog"><button aria-label="Закрыть карту" autofocus>×</button></form>
+ </div>
+ <div id="map-view" aria-label="Карта Белого Сада"></div>
+ <div id="map-points"></div>
+ <p id="map-start"></p>
+ <p id="map-condition"></p>
+ <div class="map-credit">© CD PROJEKT RED · <a id="map-source" target="_blank" rel="noopener"></a> · Leaflet</div>
+</dialog>
+<script src="/scripts/leaflet.js" defer></script>
+<script src="/scripts/quest-map.js" defer></script>
+<script src="/scripts/world-map.js" defer></script>
+<script src="/scripts/quest-chains.js" defer></script>
+<script src="/scripts/gwent.js" defer></script>
+<script src="/scripts/merchants.js" defer></script>
 <script src="/scripts/client.js" defer></script>
 </html>
 

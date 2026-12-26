@@ -14,6 +14,19 @@ function lz4(src, expected) {
  }
  if(o!==expected)throw Error('LZ4 size mismatch');return out;
 }
+function readPlaythroughId(raw,index){
+ if(!index.playthroughId||!index.String)return null;
+ const field=Buffer.from('VL\0\0\0\0','latin1');
+ field.writeUInt16LE(index.playthroughId,2);
+ field.writeUInt16LE(index.String,4);
+ const offset=raw.indexOf(field);
+ if(offset<0)return null;
+ const start=offset+field.length;
+ // REDengine short ANSI string, 16 hexadecimal digits.
+ if(raw[start]!==0x90)return null;
+ const id=raw.toString('latin1',start+1,start+17);
+ return /^[0-9a-f]{16}$/i.test(id)?id.toLowerCase():null;
+}
 function readRegion(raw,index){
  function tag(token,...keys){
   const bytes=Buffer.alloc(2+2*keys.length);
@@ -75,8 +88,8 @@ function readSave(file){
  if(!ended)throw Error('Truncated journal');
  const facts={};const s=raw.toString('latin1'),re=/([\x81-\xff])([A-Za-z0-9_.\-]+)\x00\x00(.)\x00/gs;let m;
  while((m=re.exec(s))){if(m[2].length!==m[1].charCodeAt(0)-128)continue;const vals=[];for(let i=0;i<m[3].charCodeAt(0);i++){const pos=re.lastIndex+10*i;if(pos+2>raw.length)throw Error('Fact truncated');vals.push(raw.readInt16LE(pos));}facts[m[2]]=vals;}
- const result={file,rawSize:raw.length,names,journal,facts,region:readRegion(raw,index)};
+ const result={file,rawSize:raw.length,names,journal,facts,region:readRegion(raw,index),playthroughId:readPlaythroughId(raw,index)};
  Object.defineProperty(result,'raw',{value:raw});return result;
 }
-if(require.main===module){const dir='C:/Users/Flinge/Documents/The Witcher 3/gamesaves';const file=process.argv[2]||fs.readdirSync(dir).filter(x=>x.endsWith('.sav')).map(x=>path.join(dir,x)).sort((a,b)=>fs.statSync(b).mtimeMs-fs.statSync(a).mtimeMs)[0];const result=readSave(file);fs.writeFileSync(path.join(__dirname,'latest.json'),JSON.stringify(result,null,2));console.log(JSON.stringify({file,rawSize:result.rawSize,journalCount:result.journal.length,factsCount:Object.keys(result.facts).length,journal:result.journal.filter(x=>/journal.*(quest|prolog|treasure|gwint)/i.test(x.resource||'')),facts:Object.fromEntries(Object.entries(result.facts).filter(([k])=>/^(mq00|q00|lwprologue)|gwint|gwent|power|place_of/.test(k)))},null,2));}
+if(require.main===module){const dir=path.join(require('os').homedir(),'Documents','The Witcher 3','gamesaves');const file=process.argv[2]||fs.readdirSync(dir).filter(x=>x.endsWith('.sav')).map(x=>path.join(dir,x)).sort((a,b)=>fs.statSync(b).mtimeMs-fs.statSync(a).mtimeMs)[0];const result=readSave(file);fs.writeFileSync(path.join(__dirname,'latest.json'),JSON.stringify(result,null,2));console.log(JSON.stringify({file,rawSize:result.rawSize,journalCount:result.journal.length,factsCount:Object.keys(result.facts).length,journal:result.journal.filter(x=>/journal.*(quest|prolog|treasure|gwint)/i.test(x.resource||'')),facts:Object.fromEntries(Object.entries(result.facts).filter(([k])=>/^(mq00|q00|lwprologue)|gwint|gwent|power|place_of/.test(k)))},null,2));}
 module.exports={readSave};

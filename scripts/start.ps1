@@ -28,10 +28,10 @@ function Test-Checklist {
 }
 try {
     if (-not (Test-Checklist)) {
-        $nodePath = 'D:\Soft\nodejs\node.exe'
+        $nodePath = (Join-Path $root 'node.exe')
         if (-not (Test-Path -LiteralPath $nodePath)) {
             $nodeCommand = Get-Command node.exe -ErrorAction SilentlyContinue
-            if (-not $nodeCommand) { throw 'Node.js was not found. Expected D:\Soft\nodejs\node.exe or node.exe in PATH.' }
+            if (-not $nodeCommand) { throw 'Node.js was not found. Install Node.js LTS from https://nodejs.org/ and retry.' }
             $nodePath = $nodeCommand.Source
         }
         $serverPath = Join-Path $root 'server\server.cjs'
