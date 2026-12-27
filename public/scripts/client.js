@@ -1192,6 +1192,57 @@ function setupNotes(){
   storeNotes();
  };
 }
+function setupPatchChecks(instance){
+ if(!instance)return;
+ const info=$('patch-info'),settings=$('settings');
+ const labels={
+  checking:'Проверяю GitHub…',testing:'Проверяю новый патч…',
+  current:'Установлена последняя версия',updated:'Перезапускаю трекер…',
+  offline:'GitHub недоступен. Повторю через 15 минут.',
+  dirty:'Обновление на паузе из-за локальных изменений.',
+  diverged:'Ветки разошлись. Нужна ручная синхронизация.',
+  branch:'Для обновлений нужна ветка main из btldn/witcher-live.',
+  git:'Для обновлений нужен Git и доступ к репозиторию.',
+  failed:'Патч не прошёл проверку или установку. Повторю позже.',
+  archive:'Версия из архива. Для автообновлений нужен git clone.',
+  disabled:'Автообновление программы выключено.',
+  restart:'Патч загружен. Перезапусти трекер.'
+ };
+ let pending=false,timer;
+ async function check(){
+  if(pending||serverStopped||shuttingDown||document.hidden)return;
+  pending=true;
+  let delay=60000;
+  try{
+   const response=await fetch('/api/health',{cache:'no-store',signal:AbortSignal.timeout(4000)});
+   if(!response.ok)return;
+   const health=await response.json();
+   if(serverStopped||shuttingDown||health.app!=='witcher3-checklist')return;
+   if(health.instance&&health.instance!==instance){
+    // Avoid interrupting an edit, dialog or save import.
+    if(document.querySelector('dialog[open]')||document.activeElement?.isContentEditable||busy){
+     info.textContent='Патч установлен. Страница обновится после закрытия окна или завершения ввода.';
+     delay=4000;
+     return;
+    }
+    try{sessionStorage.setItem('witcher3-after-update',JSON.stringify({region:current,section:groups[selected]?.title,hide}));}catch{}
+    location.reload();
+    return;
+   }
+   const {version,status,checkedAt}=health.update||{};
+   const time=checkedAt?new Date(checkedAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
+   info.textContent=['Witcher Live',version,labels[status],time].filter(Boolean).join(' · ');
+   if(settings.open&&['checking','testing','updated'].includes(status))delay=2000;
+  }catch{info.textContent='Проверю версию при подключении к серверу.';}
+  finally{
+   pending=false;clearTimeout(timer);
+   if(!serverStopped&&!document.hidden)timer=setTimeout(check,delay);
+  }
+ }
+ document.addEventListener('visibilitychange',check);
+ settings.addEventListener('toggle',()=>{if(settings.open)check();});
+ check();
+}
 function setupAutoRefresh(){
  const toggle=$('auto-refresh');
  const key='witcher3-auto-refresh';
@@ -1270,7 +1321,19 @@ async function init(){
  window.addEventListener('resize',positionMenu);
  let preferred;
  try{preferred=localStorage.getItem('witcher3-selected-region');}catch{}
+ let resume;
+ try{
+  resume=JSON.parse(sessionStorage.getItem('witcher3-after-update'));
+  sessionStorage.removeItem('witcher3-after-update');
+ }catch{}
+ if(resume&&Object.hasOwn(regions,resume.region))preferred=resume.region;
  switchRegion(!location.hash.startsWith('#import=')&&Object.hasOwn(regions,preferred)?preferred:home);
+ if(resume){
+  const index=groups.findIndex(group=>group.title===resume.section);
+  if(index>=0)selected=index;
+  hide=resume.hide===true;
+  $('filter').setAttribute('aria-pressed',String(hide));
+ }
  if(location.hash.startsWith('#import=')){
   try{importMarks(JSON.parse(decodeURIComponent(location.hash.slice(8))));}catch(error){alert('Не удалось перенести отметки: '+error.message);}
   history.replaceState(null,'',location.pathname);
@@ -1283,6 +1346,7 @@ async function init(){
  $('import').onclick=()=>$('file').click();
  $('file').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>2000000)throw Error('Файл слишком большой.');const data=JSON.parse(await file.text());importMarks(data);loadNotes();showMarkers();render();}catch(error){alert('Не удалось загрузить отметки: '+error.message);}finally{e.target.value='';}};
  setupAutoRefresh();
+ setupPatchChecks(data.instance);
  render();await refresh();
 }
 async function openJournal(){

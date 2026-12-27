@@ -204,7 +204,8 @@ for(const folder of ['images','atlas','fonts','scripts','styles']){
   if(file.isFile() && type)routes.set('/'+folder+'/'+file.name,['../public/'+folder+'/'+file.name,type]);
  }
 }
-function createServer({dir=DEFAULT_DIR,port=PORT,readSteam=require('./steam.cjs').createSteam()}={}){
+function createServer({dir=DEFAULT_DIR,port=PORT,update,readSteam=require('./steam.cjs').createSteam()}={}){
+ const instance=process.pid+'-'+Date.now();
  const tracker=createTracker(dir),allowedHosts=new Set(['127.0.0.1:'+port,'localhost:'+port]);
  const server=http.createServer((req,res)=>{
   const reply=(status,type,body)=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"});res.end(body);};
@@ -218,13 +219,32 @@ function createServer({dir=DEFAULT_DIR,port=PORT,readSteam=require('./steam.cjs'
    return reply(200,'application/json; charset=utf-8',JSON.stringify({stopped:true}));
   }
   if(req.method!=='GET')return reply(405,'text/plain; charset=utf-8','Read-only service');
-  if(url.pathname==='/api/checklist')return reply(200,'application/json; charset=utf-8',JSON.stringify({...data,powerTotals,questMaps}));
-  if(url.pathname==='/api/health')return reply(200,'application/json',JSON.stringify({app:'witcher3-checklist',version:7,pid:process.pid}));
+  if(url.pathname==='/api/checklist')return reply(200,'application/json; charset=utf-8',JSON.stringify({...data,powerTotals,questMaps,instance}));
+  if(url.pathname==='/api/health')return reply(200,'application/json',JSON.stringify({app:'witcher3-checklist',version:7,pid:process.pid,instance,update}));
   if(url.pathname==='/api/state')return reply(200,'application/json; charset=utf-8',JSON.stringify({...tracker.read(),markerTotals,steam:readSteam(url.searchParams.get('steam'))}));
   const route=routes.get(url.pathname);if(!route)return reply(404,'text/plain; charset=utf-8','Not found');
   try{reply(200,route[1],fs.readFileSync(path.join(__dirname,route[0])));}catch(error){reply(500,'text/plain; charset=utf-8','Не удалось открыть файл интерфейса.');}
  });
  return server;
 }
-if(require.main===module){const server=createServer();server.on('error',error=>{console.error(error.message);process.exitCode=1;});server.listen(PORT,'127.0.0.1',()=>console.log('Чек-лист: http://127.0.0.1:'+PORT));}
-module.exports={deadlineFlags,storyState,gwentState,mapCounts,analyze,questState,cardCollection,newestFile,createTracker,createServer};
+// Load a fresh server and data before retiring the old listener. Keep the PID
+// recorded by start.ps1, and never restart a server closed by the user.
+function start(){
+ const update={status:'checking'};
+ const server=createServer({update});
+ server.on('error',error=>{console.error(error.message);process.exitCode=1;});
+ server.listen(PORT,'127.0.0.1',()=>{
+  console.log('Чек-лист: http://127.0.0.1:'+PORT);
+  require('./updates.cjs').watch(server,update,()=>{
+   for(const file of Object.keys(require.cache)){
+    if(file.startsWith(__dirname+path.sep)||file.startsWith(path.resolve(__dirname,'../data')+path.sep))delete require.cache[file];
+   }
+   const next=require('./server.cjs');
+   if(typeof next.start!=='function')throw Error('Restart required');
+   server.close(()=>next.start());
+   server.closeIdleConnections();
+  });
+ });
+}
+if(require.main===module)start();
+module.exports={start,deadlineFlags,storyState,gwentState,mapCounts,analyze,questState,cardCollection,newestFile,createTracker,createServer};

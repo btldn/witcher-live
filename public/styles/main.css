@@ -84,6 +84,7 @@ dialog::backdrop{background:#000a}
 #settings .tools{padding-bottom:14px;margin-bottom:20px}
 #settings p{line-height:1.35;overflow-wrap:anywhere}
 #settings p + p, #settings details p{margin-top:10px}
+#patch-info{font-variant-numeric:tabular-nums;text-wrap:pretty}
 #settings .marks,#settings footer{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
 #settings .actions,#settings .sources{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:4px 24px;margin-top:8px}
 #settings summary{cursor:pointer;color:var(--gold);font-size:20px}
