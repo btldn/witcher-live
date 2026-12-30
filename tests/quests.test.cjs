@@ -24,6 +24,20 @@ test('Every quest has a separate journal and supports all states',()=>{
  }
 });
 const empty={raw:Buffer.alloc(0),names:[],facts:{},journal:[]};
+test('Lynch Mob counts a resolved encounter without a named journal entry only after dialogue',()=>{
+ const stem='mq1015lynch';
+ const raw=Buffer.from('quests\\minor_quests\\mq1015_lynch\\lynch_01\\after_hanging\\soldier_hanged');
+ const facts={mq1015_talked_to_ringleader:[1]};
+ const save={...empty,raw,facts,journal:[{resource:'',status:'JS_Active'}]};
+ assert.deepEqual(analyze(save)['quest-415'],{status:'done',done:true,label:'Встреча завершена'});
+ assert.equal(questState({...empty,raw},stem).status,'not-started');
+ assert.equal(questState({...empty,facts},stem).status,'not-started');
+ assert.equal(questState({...save,facts:{mq1015_talked_to_ringleader:[1,-1]}},stem).done,false);
+ for(const status of ['JS_Active','JS_Failed','JS_Success']){
+  const journal=[{resource:resource(stem),status}];
+  assert.deepEqual(questState({...save,journal},stem),questState({journal},stem));
+ }
+});
 test('Previously swapped quests are independent',()=>{
  for(const [a,b] of [['quest-516','quest-533'],['quest-831','quest-510'],['quest-1009','quest-1018']]){
   const k=quests.find(x=>x[0]===a)[5];

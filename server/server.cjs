@@ -75,6 +75,13 @@ function cardCollection(save){
 function questState(save,stem,journal){
  const resource=(stem.startsWith('dlc\\')?stem:'gameplay\\journal\\quests\\'+stem)+'.journal';
  const entry=journal?journal.get(resource):save.journal.find(x=>x.resource?.toLowerCase()===resource);
+ // Letting the villagers proceed can leave only unnamed journal entries.
+ // The hanging can also happen offscreen, so require evidence of the dialogue.
+ if(!entry&&stem==='mq1015lynch'&&
+    save.facts?.mq1015_talked_to_ringleader?.reduce((sum,n)=>sum+n,0)>0&&
+    save.raw?.includes('quests\\minor_quests\\mq1015_lynch\\lynch_01\\after_hanging\\soldier_hanged')){
+  return {status:'done',done:true,label:'Встреча завершена'};
+ }
  if(!entry)return {status:'not-started',done:false,label:'Не начато'};
  return ({JS_Success:{status:'done',done:true,label:'Завершено'},JS_Active:{status:'active',done:false,label:'В процессе'},JS_Failed:{status:'failed',done:false,label:'Провалено'},JS_Inactive:{status:'inactive',done:false,label:'Не активно'}})[entry.status]||{...UNKNOWN};
 }
