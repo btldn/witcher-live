@@ -99,6 +99,7 @@
  <path d="M1 2h16M1 22h16M3 2c0 7 3 7 6 10-3 3-6 3-6 10M15 2c0 7-3 7-6 10 3 3 6 3 6 10" fill="none" stroke="currentColor" stroke-width="1.5"/>
  <path fill="currentColor" d="M5.5 6h7L9 10zM5 20l4-4 4 4z"/>
 </svg>
+<span id="play-afk" hidden>АФК</span>
 <span id="play-clock" role="timer" aria-label="Время в игре">00:00:00</span>
 <button id="play-toggle">Старт</button>
 <button id="play-reset" aria-label="Сбросить время" title="Сбросить время" disabled>
@@ -179,6 +180,10 @@
 <button type="submit">Сохранить</button>
 </div>
 </form>
+<label class="refresh-switch"><input type="checkbox" role="switch" id="time-exit" checked> Останавливать таймер при выходе из игры</label>
+<label class="refresh-switch"><input type="checkbox" role="switch" id="time-afk" checked aria-describedby="afk-hint"> Пауза после 20 минут бездействия</label>
+<p class="save" id="afk-hint">Таймер вычтет весь перерыв и продолжит отсчёт, когда ты снова начнёшь играть.</p>
+<p class="save" id="time-status" role="status" hidden></p>
 </section>
 <section class="marks">
 <p id="storage" class="storage" aria-live="polite">Ручные отметки и заметки хранятся в этом браузере.</p>

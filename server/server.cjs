@@ -213,12 +213,20 @@ for(const folder of ['images','atlas','fonts','scripts','styles']){
 }
 function createServer({dir=DEFAULT_DIR,port=PORT,update,readSteam=require('./steam.cjs').createSteam()}={}){
  const audio=require('./recap-windows.cjs').desktopAudio();
+ const playtime=require('./playtime.cjs').createPlaytime();
  const instance=process.pid+'-'+Date.now();
  const tracker=createTracker(dir),allowedHosts=new Set(['127.0.0.1:'+port,'localhost:'+port]);
  const server=http.createServer((req,res)=>{
   const reply=(status,type,body)=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"});res.end(body);};
   if(!allowedHosts.has(req.headers.host))return reply(403,'text/plain; charset=utf-8','Forbidden host');
   const url=new URL(req.url,'http://127.0.0.1:'+port);
+  if(url.pathname==='/api/playtime'){
+   if(req.method!=='POST'||req.headers.origin!=='http://'+req.headers.host||
+      req.headers['x-checklist-action']!=='playtime')return reply(403,'text/plain','Forbidden request');
+   req.resume();
+   const result=playtime.poll(url.searchParams);
+   return reply(result?200:400,'application/json',JSON.stringify(result));
+  }
   if(url.pathname==='/api/shutdown'){
    if(req.method!=='POST')return reply(405,'text/plain; charset=utf-8','POST required');
    if(req.headers['x-checklist-action']!=='shutdown'||(req.headers.origin&&req.headers.origin!=='http://'+req.headers.host))return reply(403,'text/plain; charset=utf-8','Forbidden request');
@@ -244,11 +252,12 @@ function createServer({dir=DEFAULT_DIR,port=PORT,update,readSteam=require('./ste
    return reply(clip?200:204,'application/octet-stream',clip?.clip);
   }
   if(url.pathname==='/api/checklist')return reply(200,'application/json; charset=utf-8',JSON.stringify({...data,powerTotals,questMaps,instance}));
-  if(url.pathname==='/api/health')return reply(200,'application/json',JSON.stringify({app:'witcher3-checklist',version:7,pid:process.pid,instance,update}));
+  if(url.pathname==='/api/health')return reply(200,'application/json',JSON.stringify({app:'witcher3-checklist',version:8,pid:process.pid,instance,update}));
   if(url.pathname==='/api/state')return reply(200,'application/json; charset=utf-8',JSON.stringify({...tracker.read(),markerTotals,steam:readSteam(url.searchParams.get('steam'))}));
   const route=routes.get(url.pathname);if(!route)return reply(404,'text/plain; charset=utf-8','Not found');
   try{reply(200,route[1],fs.readFileSync(path.join(__dirname,route[0])));}catch(error){reply(500,'text/plain; charset=utf-8','Не удалось открыть файл интерфейса.');}
  });
+ server.once('close',()=>playtime.close());
  return server;
 }
 // Load a fresh server and data before retiring the old listener. Keep the PID

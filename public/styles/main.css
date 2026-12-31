@@ -90,30 +90,31 @@ dialog::backdrop{background:#000a}
 #settings summary{cursor:pointer;color:var(--gold);font-size:20px}
 #settings .sources{margin-top:14px;row-gap:8px;text-underline-offset:3px}
 .refresh-switch{display:flex;align-items:center;gap:14px;min-height:44px;cursor:pointer}
-#auto-refresh{margin:0;cursor:pointer;outline-offset:4px}
+.marks .refresh-switch{padding-block:5px;text-wrap:pretty}
+.refresh-switch input{margin:0;cursor:pointer;outline-offset:4px}
 @media(forced-colors:none){
- #auto-refresh{
+ .refresh-switch input{
   appearance:none;flex:none;display:grid;place-items:center;transform:rotate(45deg);
   width:22px;height:22px;margin:0 7px;padding:0;border:1px solid #907753;border-radius:0;
   background:#100c09;
   box-shadow:inset 0 0 0 2px #211a12,0 1px 2px #0008;
  }
- #auto-refresh::before{
+ .refresh-switch input::before{
   content:"";width:12px;height:12px;transform:scale(0);
   border:1px solid #fff0c0;background:linear-gradient(135deg,#fff0ba,#d49740);
   box-shadow:0 0 9px #edb35b88;
  }
- #auto-refresh:checked{
+ .refresh-switch input:checked{
   border-color:#d8ae6a;
   background:#493015;
  }
- #auto-refresh:checked::before{
+ .refresh-switch input:checked::before{
   transform:scale(1);
  }
- .refresh-switch:hover #auto-refresh{border-color:#ffe1a0}
+ .refresh-switch:hover input{border-color:#ffe1a0}
 }
 @media(prefers-reduced-motion:no-preference){
- #auto-refresh::before{transition:transform .16s ease}
+ .refresh-switch input::before{transition:transform .16s ease}
 }
 a,dialog button{color:var(--gold)}
 
@@ -256,6 +257,7 @@ nav button{padding-block:clamp(6px,1vh,12px)}
 .hourglass{width:13px;height:18px;color:var(--dim)}
 #play-clock{font-variant-numeric:tabular-nums;letter-spacing:.04em;color:var(--dim)}
 .running .hourglass,.running #play-clock{color:#ffe1a0}
+#play-afk,#time-status{color:var(--gold)}
 #play-toggle{min-width:54px}
 #play-reset{display:grid;place-items:center;width:28px;min-height:34px}
 #play-reset:disabled{opacity:.45;cursor:default;color:var(--dim);text-shadow:none}

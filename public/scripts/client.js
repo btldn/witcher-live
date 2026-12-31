@@ -1369,9 +1369,10 @@ openJournal();
 function setupPlayTimer(){
  const key='witcher3-playtime-v1';
  const clock=$('play-clock'), toggle=$('play-toggle'), reset=$('play-reset');
- let elapsed=0, started=null, interval;
+ const onExit=$('time-exit'), afk=$('time-afk'), status=$('time-status');
+ let elapsed=0, started=null, skipped=0, pausedAt=null, interval, pollTimer, revision=0;
  function total(now=Date.now()){
-  return elapsed+(started===null?0:Math.max(0,now-started));
+  return elapsed+(started===null?0:Math.max(0,(pausedAt??now)-started-skipped));
  }
  function tick(){
   const seconds=Math.floor(total()/1000);
@@ -1382,24 +1383,92 @@ function setupPlayTimer(){
  function render(){
   clearInterval(interval);
   tick();
-  if(started!==null) interval=setInterval(tick,250);
-  clock.parentElement.classList.toggle('running',started!==null);
+  const running=started!==null&&pausedAt===null;
+  if(running)interval=setInterval(tick,250);
+  clock.parentElement.classList.toggle('running',running);
+  $('play-afk').hidden=pausedAt===null;
   toggle.textContent=started!==null?'Стоп':elapsed?'Дальше':'Старт';
   reset.disabled=started!==null || !elapsed;
+  $('afk-hint').hidden=!afk.checked;
+ }
+ function message(text){
+  if(status.textContent!==text)status.textContent=text;
+  status.hidden=!text;
  }
  function load(){
   try{
    const state=JSON.parse(localStorage.getItem(key));
    elapsed=state?.elapsed??0;
    started=state?.started??null;
+   skipped=state?.skipped??0;
+   pausedAt=state?.pausedAt??null;
+   onExit.checked=state?.exit!==false;
+   afk.checked=state?.afk!==false;
   }catch{}
   render();
+  schedule();
  }
  function save(){
   render();
-  try{localStorage.setItem(key,JSON.stringify({elapsed,started}));}
+  try{localStorage.setItem(key,JSON.stringify({elapsed,started,skipped,pausedAt,exit:onExit.checked,afk:afk.checked}));}
   catch{clock.title='Время сохранится только до закрытия страницы';}
  }
+ function request(params){
+  return fetch('/api/playtime?'+new URLSearchParams(params),{
+   method:'POST',headers:{'X-Checklist-Action':'playtime'},signal:AbortSignal.timeout(6000)
+  });
+ }
+ function rebase(next,keepPause=false){
+  if(started!==null&&started!==next)request({started}).catch(()=>{});
+  started=next;
+  skipped=0;
+  pausedAt=keepPause?next:null;
+  save();
+  schedule();
+ }
+ function schedule(){
+  clearTimeout(pollTimer);
+  const current=++revision;
+  message('');
+  if(started===null||(!onExit.checked&&!afk.checked)||serverStopped)return;
+  async function poll(){
+   let delay=4000;
+   try{
+    const response=await request({started,exit:+onExit.checked,afk:+afk.checked,skipped,pausedAt:pausedAt??''});
+    if(!response.ok)throw Error();
+    const result=await response.json();
+    if(current!==revision)return;
+    if(!Number.isSafeInteger(result?.skipped)||result.skipped<0||
+       (result.pausedAt!==null&&!Number.isSafeInteger(result.pausedAt))||
+       (result.stoppedAt!==null&&!Number.isSafeInteger(result.stoppedAt)))throw Error();
+    const changed=skipped!==result.skipped||pausedAt!==result.pausedAt;
+    skipped=result.skipped;
+    pausedAt=result.pausedAt;
+    if(result.stoppedAt!==null){
+     elapsed=total(result.stoppedAt);
+     rebase(null);
+     message('Игра закрыта. Чтобы продолжить отсчёт, нажми «Дальше».');
+     return;
+    }
+    if(changed)save();
+    if(result.status==='unavailable')message('Windows не ответила. Управляй таймером вручную.');
+    else if(pausedAt!==null)message('Таймер на паузе из-за бездействия.');
+    else if(result.status==='waiting')message('Жду запуска игры. Таймер уже идёт.');
+    else message('');
+    if(result.status==='starting')delay=1000;
+   }catch{
+    if(current===revision)message('Нет связи с сервером. Проверь таймер вручную.');
+    delay=12000;
+   }
+   if(current===revision&&!serverStopped)pollTimer=setTimeout(poll,delay);
+  }
+  poll();
+ }
+ onExit.onchange=afk.onchange=()=>{
+  const now=Date.now();
+  elapsed=total(now);
+  rebase(started===null?null:now,afk.checked&&pausedAt!==null);
+ };
  const form=$('time-edit'), open=$('time-open');
  const fields=[$('time-hours'),$('time-minutes'),$('time-seconds')];
  const units=[3600,60,1];
@@ -1466,27 +1535,28 @@ function setupPlayTimer(){
   event.preventDefault();
   const now=Date.now();
   elapsed=Math.max(0,total(now)+(draft()-initial)*1000);
-  if(started!==null)started=now;
-  save();
+  rebase(started===null?null:now,pausedAt!==null);
   closeEditor();
  };
  toggle.onclick=()=>{
-  if(started===null) started=Date.now();
+  if(started===null)rebase(Date.now());
   else{
    elapsed=total();
-   started=null;
+   rebase(null);
   }
-  save();
  };
  reset.onclick=()=>{
   if(!confirm('Сбросить накопленное время в игре?')) return;
   elapsed=0;
-  save();
+  rebase(null);
  };
  window.addEventListener('storage',event=>{
   if(event.key===key || event.key===null) load();
  });
- document.addEventListener('visibilitychange',tick);
+ document.addEventListener('visibilitychange',()=>{
+  tick();
+  if(!document.hidden&&started!==null)schedule();
+ });
  load();
 }
 setupPlayTimer();
