@@ -1,5 +1,8 @@
 'use strict';
 (()=>{
+// The 1920 × 1080 st_1 frames contain 130 rows of matte on each side vertically.
+const matte=130;
+
 // The decoder and its memory belong to this playback only.
 function decoder(module,video,canvas){
  const w=new WebAssembly.Instance(module).exports;
@@ -18,7 +21,7 @@ function decoder(module,video,canvas){
   }
   const address=w.draw_video();
   pixels??=new ImageData(new Uint8ClampedArray(w.memory.buffer,address,1920*1080*4),1920,1080);
-  ctx.putImageData(pixels,0,0);
+  ctx.putImageData(pixels,0,-matte);
  };
 }
 
@@ -64,6 +67,7 @@ function drawEpisode(draw,subtitle,{frameCount,fps,captions},clock,signal){
    // Decoding is sequential. Cap work per paint when a hidden tab resumes.
    frame=Math.min(frame+5,Math.floor(ms*fps/1000));
    try{draw(frame);}catch(error){reject(error);finish();return;}
+   if(ms>duration-350)subtitle.parentElement.style.setProperty('--recap-fade',(duration-ms)/350);
    const text=captions.find(cue=>cue.start<=ms&&ms<cue.end)?.text||'';
    if(subtitle.textContent!==text)subtitle.textContent=text;
    raf=requestAnimationFrame(paint);
@@ -94,7 +98,7 @@ window.playRecap=async loader=>{
   const episode=unpack(data);
   const canvas=document.createElement('canvas');
   canvas.width=1920;
-  canvas.height=1080;
+  canvas.height=1080-2*matte;
   canvas.setAttribute('aria-hidden','true');
   const draw=decoder(module,episode.video,canvas);
   const subtitle=document.createElement('p'),label=document.createElement('div');
@@ -103,6 +107,13 @@ window.playRecap=async loader=>{
   draw(0);
   loader.classList.add('recap');
   loader.replaceChildren(canvas,subtitle,label);
+  if(document.fullscreenEnabled){
+   loader.addEventListener('dblclick',event=>{
+    if(event.target.closest('button'))return;
+    if(document.fullscreenElement===loader)document.exitFullscreen().catch(()=>{});
+    else if(!document.fullscreenElement)loader.requestFullscreen().catch(()=>{});
+   },{signal:page.signal});
+  }
   let clock;
   if(audio?.state==='running'){
    const source=audio.createBufferSource();
@@ -145,6 +156,7 @@ window.playRecap=async loader=>{
  }finally{
   window.removeEventListener('pagehide',stop);
   stop();
+  if(document.fullscreenElement===loader)document.exitFullscreen().catch(()=>{});
  }
 };
 })();

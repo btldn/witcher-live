@@ -20,15 +20,21 @@ function findBundle(){
  return games.map(game=>path.join(game,bundle)).find(file=>fs.existsSync(file));
 }
 
-// Read the entire episode, preserving the game's subtitle cue boundaries.
+// The first subtitle covers both opening sentences. End in the following pause.
 function episode(movie,subs){
  if(movie.toString('ascii',0,4)!=='CRID'||!movie.subarray(0,2048).includes('ST_1_C_RU.wav'))return;
  const captions=[];
  for(const line of subs.split(/\r?\n/)){
   const match=line.match(/^(\d+),\s*(\d+),\s*(.+)$/);
-  if(match)captions.push({start:Number(match[1]),end:Number(match[2]),text:match[3].trim()});
+  if(match){
+   captions.push({start:Number(match[1]),end:Number(match[2]),text:match[3].trim()});
+   break;
+  }
  }
  if(!captions.length||!captions[0].text.includes('Белый Сад'))return;
+ const fps=30,endMs=captions[0].end;
+ const frameCount=Math.round(endMs*fps/1000);
+ if(!Number.isSafeInteger(frameCount)||frameCount<1||frameCount>900)return;
  const video=[],voice=[],bed=[];
  for(let pos=0;pos<movie.length;){
   if(pos+32>movie.length)return;
@@ -44,13 +50,14 @@ function episode(movie,subs){
   }
   pos=end;
  }
- if(!video.length||!voice.length||!bed.length)return;
- const frames=Buffer.concat(video);
+ if(video.length<frameCount||!voice.length||!bed.length)return;
+ // Keep two lookahead pictures for MPEG B-frames, but never display them.
+ const frames=Buffer.concat(video.slice(0,frameCount+2));
  if(frames.length<12||frames.length>16000000||frames.readUInt32BE(0)!==0x1b3||
     frames.readUInt32BE(4)!==0x78043815||!frames.subarray(0,512).includes('TMPGEXS')||
-    frames.readUInt32BE(frames.length-4)!==0x1b7)return;
- const wave=soundtrack(Buffer.concat(bed),Buffer.concat(voice));
- const meta=Buffer.from(JSON.stringify({captions,frameCount:video.length,fps:30}));
+    !video.at(-1).subarray(-4).equals(Buffer.from([0,0,1,0xb7])))return;
+ const wave=soundtrack(Buffer.concat(bed),Buffer.concat(voice),endMs);
+ const meta=Buffer.from(JSON.stringify({captions,frameCount,fps}));
  const header=Buffer.alloc(12);
  header.write('W3R2');
  header.writeUInt32LE(meta.length,4);

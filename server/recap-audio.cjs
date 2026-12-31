@@ -31,9 +31,12 @@ function adx(bytes,channels){
 }
 
 // One in-memory stereo stream for both Web Audio and the Windows player.
-function soundtrack(bed,ru){
+function soundtrack(bed,ru,endMs=Infinity){
  const channel=adx(bed,6),voice=adx(ru,1)(0);
- const wave=Buffer.alloc(44+voice.length*4);
+ const length=Math.min(voice.length,Math.round(endMs*rate/1000));
+ // Fade only in the pause, after the last word. Both output paths share this cut.
+ const fade=length<voice.length?Math.min(length,Math.round(rate*.35)):0;
+ const wave=Buffer.alloc(44+length*4);
  wave.write('RIFF');
  wave.writeUInt32LE(wave.length-8,4);
  wave.write('WAVEfmt ',8);
@@ -50,9 +53,10 @@ function soundtrack(bed,ru){
  // Replace the dialogue completely. The bed ends slightly before the voice.
  for(let side=0;side<2;side++){
   const front=channel(side),rear=channel(side+2);
-  for(let i=0;i<voice.length;i++){
+  for(let i=0;i<length;i++){
    const sample=(front[i]??0)+Math.SQRT1_2*(voice[i]+(rear[i]??0));
-   wave.writeInt16LE(Math.max(-32768,Math.min(32767,Math.round(sample))),44+4*i+2*side);
+   const gain=i<length-fade?1:(length-1-i)/fade;
+   wave.writeInt16LE(Math.max(-32768,Math.min(32767,Math.round(sample*gain))),44+4*i+2*side);
   }
  }
  return wave;

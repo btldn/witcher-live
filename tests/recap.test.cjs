@@ -43,7 +43,16 @@ test('Mix front, surround and Russian speech without the original dialogue',()=>
  assert.throws(()=>soundtrack(bed.subarray(0,-1),voice),/Incomplete/);
 });
 
-test('Read every picture and both timed captions from a synthetic bundle',t=>{
+test('Cut the voice and ambience together and fade the end to silence',()=>{
+ const {soundtrack}=require('../server/recap-audio.cjs');
+ const wave=soundtrack(adx([100,300,800,400,0,0]),adx([1000]),0.5);
+ assert.equal(wave.length,44+24*4);
+ assert.equal(wave.readUInt32LE(40),24*4);
+ assert.notEqual(wave.readInt16LE(44),0);
+ assert.equal(wave.readUInt32LE(wave.length-4),0);
+});
+
+test('Stop after both opening sentences and omit the final cue',t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'recap-test-'));
  const file=path.join(dir,'movies.bundle');
  t.after(()=>{fs.unlinkSync(file);fs.rmdirSync(dir);});
@@ -74,13 +83,12 @@ test('Read every picture and both timed captions from a synthetic bundle',t=>{
  const sound=12+clip.readUInt32LE(4);
  const {captions,frameCount}=JSON.parse(clip.toString('utf8',12,sound));
  assert.deepEqual(captions,[
-  {start:1000,end:13100,text:sentence+' Дальше.'},
-  {start:13200,end:20400,text:'Финал.'}
+  {start:1000,end:13100,text:sentence+' Дальше.'}
  ]);
- assert.equal(frameCount,613);
+ assert.equal(frameCount,393);
  assert.equal(clip.readUInt32LE(8),wave.length);
  assert.deepEqual(clip.subarray(sound,sound+wave.length),wave);
- assert.equal(clip.length,sound+wave.length+612*frame.length+4);
+ assert.equal(clip.length,sound+wave.length+(frameCount+2)*frame.length);
  movie.writeUInt32BE(0xffffffff,4);
  fs.writeFileSync(file,Buffer.concat([header,sub,movie]));
  assert.equal(readRecap(file),undefined);
