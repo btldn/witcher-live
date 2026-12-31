@@ -202,7 +202,7 @@ function createTracker(dir=DEFAULT_DIR,{settleMs=1500,now=()=>Date.now()}={}){
 const routes=new Map([
  ['/', ['../public/index.html','text/html; charset=utf-8']],
 ]);
-const mime={'.woff2':'font/woff2','.png':'image/png','.webp':'image/webp','.woff':'font/woff','.ttf':'font/ttf',
+const mime={'.wasm':'application/wasm','.woff2':'font/woff2','.png':'image/png','.webp':'image/webp','.woff':'font/woff','.ttf':'font/ttf',
  '.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'};
 for(const folder of ['images','atlas','fonts','scripts','styles']){
  const directory=path.join(__dirname,'../public',folder);
@@ -215,7 +215,7 @@ function createServer({dir=DEFAULT_DIR,port=PORT,update,readSteam=require('./ste
  const instance=process.pid+'-'+Date.now();
  const tracker=createTracker(dir),allowedHosts=new Set(['127.0.0.1:'+port,'localhost:'+port]);
  const server=http.createServer((req,res)=>{
-  const reply=(status,type,body)=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"});res.end(body);};
+  const reply=(status,type,body)=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"});res.end(body);};
   if(!allowedHosts.has(req.headers.host))return reply(403,'text/plain; charset=utf-8','Forbidden host');
   const url=new URL(req.url,'http://127.0.0.1:'+port);
   if(url.pathname==='/api/shutdown'){
@@ -226,6 +226,12 @@ function createServer({dir=DEFAULT_DIR,port=PORT,update,readSteam=require('./ste
    return reply(200,'application/json; charset=utf-8',JSON.stringify({stopped:true}));
   }
   if(req.method!=='GET')return reply(405,'text/plain; charset=utf-8','Read-only service');
+  if(url.pathname==='/api/recap'){
+   if(req.headers['x-checklist-action']!=='recap'||(req.headers.origin&&req.headers.origin!=='http://'+req.headers.host))return reply(403,'text/plain','Forbidden request');
+   let clip;
+   try{clip=require('./recap.cjs').readRecap();}catch{ /* The local game is optional. */ }
+   return reply(clip?200:204,'application/octet-stream',clip);
+  }
   if(url.pathname==='/api/checklist')return reply(200,'application/json; charset=utf-8',JSON.stringify({...data,powerTotals,questMaps,instance}));
   if(url.pathname==='/api/health')return reply(200,'application/json',JSON.stringify({app:'witcher3-checklist',version:7,pid:process.pid,instance,update}));
   if(url.pathname==='/api/state')return reply(200,'application/json; charset=utf-8',JSON.stringify({...tracker.read(),markerTotals,steam:readSteam(url.searchParams.get('steam'))}));

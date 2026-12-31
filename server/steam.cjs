@@ -147,4 +147,4 @@ function createSteam(root=findSteam()){
   return result;
  };
 }
-module.exports={createSteam,achievements,profiles,parseVdf,codes};
+module.exports={findSteam,createSteam,achievements,profiles,parseVdf,codes};

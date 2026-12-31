@@ -1352,12 +1352,14 @@ async function init(){
 async function openJournal(){
  const loader=$('loader'),main=document.querySelector('main');
  main.inert=true;
+ const recap=window.playRecap?.(loader);
  const loaded=new Promise(resolve=>window.addEventListener('load',resolve,{once:true}));
  const ready=init().then(()=>Promise.all([loaded,document.fonts.ready])).catch(error=>{
   $('connection').className='connection error';
   $('connection').textContent=error.message;
  });
  await Promise.race([ready,new Promise(resolve=>setTimeout(resolve,2500))]);
+ await recap;
  main.inert=false;
  loader.classList.add('ready');
  setTimeout(()=>loader.remove(),250);
