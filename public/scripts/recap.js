@@ -94,9 +94,6 @@ function play(audio,samples,draw){
 window.playRecap=async loader=>{
  let audio;
  try{
-  // A new launch opens a tab. Reloading it (including after a patch) stays quiet.
-  const key='witcher3-recap-played';
-  if(performance.getEntriesByType('navigation')[0]?.type==='reload'&&sessionStorage.getItem(key))return;
   const signal=AbortSignal.timeout(4500);
   const clip=await fetch('/api/recap',{headers:{'X-Checklist-Action':'recap'},signal});
   if(clip.status!==200)return;
@@ -124,7 +121,6 @@ window.playRecap=async loader=>{
   label.textContent='Загрузка';
   loader.append(subtitle,label);
   await play(audio,samples,draw);
-  sessionStorage.setItem(key,'1');
  }catch(error){
   console.warn('Заставка недоступна',error);
  }finally{
