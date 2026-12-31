@@ -212,6 +212,7 @@ for(const folder of ['images','atlas','fonts','scripts','styles']){
  }
 }
 function createServer({dir=DEFAULT_DIR,port=PORT,update,readSteam=require('./steam.cjs').createSteam()}={}){
+ const audio=require('./recap-windows.cjs').desktopAudio();
  const instance=process.pid+'-'+Date.now();
  const tracker=createTracker(dir),allowedHosts=new Set(['127.0.0.1:'+port,'localhost:'+port]);
  const server=http.createServer((req,res)=>{
@@ -225,12 +226,22 @@ function createServer({dir=DEFAULT_DIR,port=PORT,update,readSteam=require('./ste
    res.once('finish',()=>{server.close();server.closeIdleConnections();});
    return reply(200,'application/json; charset=utf-8',JSON.stringify({stopped:true}));
   }
+  if(url.pathname==='/api/recap/sound'){
+   if(req.method!=='POST'||req.headers.origin!=='http://'+req.headers.host||
+      req.headers['x-checklist-action']!=='recap')return reply(403,'text/plain','Forbidden request');
+   req.resume();
+   if(audio.start(req.headers['x-recap-ticket'],res))return;
+   return reply(410,'text/plain','Playback expired');
+  }
   if(req.method!=='GET')return reply(405,'text/plain; charset=utf-8','Read-only service');
   if(url.pathname==='/api/recap'){
    if(req.headers['x-checklist-action']!=='recap'||(req.headers.origin&&req.headers.origin!=='http://'+req.headers.host))return reply(403,'text/plain','Forbidden request');
    let clip;
    try{clip=require('./recap.cjs').readRecap();}catch{ /* The local game is optional. */ }
-   return reply(clip?200:204,'application/octet-stream',clip);
+   if(clip&&process.platform==='win32'&&req.headers['x-recap-windows']==='1'){
+    res.setHeader('X-Recap-Ticket',audio.prepare(clip.wave));
+   }
+   return reply(clip?200:204,'application/octet-stream',clip?.clip);
   }
   if(url.pathname==='/api/checklist')return reply(200,'application/json; charset=utf-8',JSON.stringify({...data,powerTotals,questMaps,instance}));
   if(url.pathname==='/api/health')return reply(200,'application/json',JSON.stringify({app:'witcher3-checklist',version:7,pid:process.pid,instance,update}));

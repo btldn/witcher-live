@@ -8,6 +8,10 @@ async function build(){
  const extended=src.toString().replaceAll('{       0,    8}, {      -1,    0},  //   8: 1111',
   '{0,8},{9 << 1,0},\n\t{0,9},{10 << 1,0},\n\t{0,10},{0,11},  //   8: 1111')
   .replace(/(dc_predictor\[\d\] = )128;/g,(_,p)=>p+'1024;')
+  // This is a fixed buffer. Moving unread bytes each frame also hides EOF
+  // from PL_MPEG, so the final two pictures never reach the display.
+  .replace('plm_buffer_discard_read_bytes(self->buffer);',
+   'if (self->buffer->discard_read_bytes) plm_buffer_discard_read_bytes(self->buffer);')
   .replace('self->block_data[0] <<= (3 + 5);','self->block_data[0] *= 32;');
  fs.writeFileSync('pl_mpeg.h',extended,{flag:'wx'});
  try{

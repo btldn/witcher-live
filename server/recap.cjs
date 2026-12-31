@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs');
 const path=require('node:path');
+const {soundtrack}=require('./recap-audio.cjs');
 const {findSteam}=require('./steam.cjs');
 
 const bundle='content/content0/bundles/movies.bundle';
@@ -19,34 +20,42 @@ function findBundle(){
  return games.map(game=>path.join(game,bundle)).find(file=>fs.existsSync(file));
 }
 
-// Only the opening line of st_1. Russian narration is separate from the music.
-function firstLine(movie,subtitle){
+// Read the entire episode, preserving the game's subtitle cue boundaries.
+function episode(movie,subs){
  if(movie.toString('ascii',0,4)!=='CRID'||!movie.subarray(0,2048).includes('ST_1_C_RU.wav'))return;
- const video=[],voice=[];
- let audioSize=0;
- for(let pos=0;pos+32<=movie.length;){
+ const captions=[];
+ for(const line of subs.split(/\r?\n/)){
+  const match=line.match(/^(\d+),\s*(\d+),\s*(.+)$/);
+  if(match)captions.push({start:Number(match[1]),end:Number(match[2]),text:match[3].trim()});
+ }
+ if(!captions.length||!captions[0].text.includes('Белый Сад'))return;
+ const video=[],voice=[],bed=[];
+ for(let pos=0;pos<movie.length;){
+  if(pos+32>movie.length)return;
   const tag=movie.toString('ascii',pos,pos+4);
   const end=pos+8+movie.readUInt32BE(pos+4);
   const start=pos+8+movie[pos+9],stop=end-movie.readUInt16BE(pos+10);
   if(end>movie.length||start<pos+32||stop<start)return;
   if(movie[pos+15]===0){
-   if(tag==='@SFV'&&video.length<214)video.push(movie.subarray(start,stop));
-   if(tag==='@SFA'&&movie[pos+12]===8&&audioSize<191000){
-    voice.push(movie.subarray(start,stop));
-    audioSize+=stop-start;
-   }
-  }
-  if(video.length===214&&audioSize>=191000){
-   const frames=Buffer.concat(video);
-   if(frames.readUInt32BE(0)!==0x1b3||frames.readUInt32BE(4)!==0x78043815||
-      !frames.subarray(0,512).includes('TMPGEXS'))return;
-   const header=Buffer.alloc(8);
-   header.writeUInt32LE(subtitle.length);
-   header.writeUInt32LE(audioSize,4);
-   return Buffer.concat([header,subtitle,...voice,frames]);
+   const packet=movie.subarray(start,stop);
+   if(tag==='@SFV')video.push(packet);
+   if(tag==='@SFA'&&movie[pos+12]===8)voice.push(packet);
+   if(tag==='@SFA'&&movie[pos+12]===0)bed.push(packet);
   }
   pos=end;
  }
+ if(!video.length||!voice.length||!bed.length)return;
+ const frames=Buffer.concat(video);
+ if(frames.length<12||frames.length>16000000||frames.readUInt32BE(0)!==0x1b3||
+    frames.readUInt32BE(4)!==0x78043815||!frames.subarray(0,512).includes('TMPGEXS')||
+    frames.readUInt32BE(frames.length-4)!==0x1b7)return;
+ const wave=soundtrack(Buffer.concat(bed),Buffer.concat(voice));
+ const meta=Buffer.from(JSON.stringify({captions,frameCount:video.length,fps:30}));
+ const header=Buffer.alloc(12);
+ header.write('W3R2');
+ header.writeUInt32LE(meta.length,4);
+ header.writeUInt32LE(wave.length,8);
+ return {clip:Buffer.concat([header,meta,wave,frames]),wave};
 }
 
 function readRecap(file=findBundle()){
@@ -65,13 +74,13 @@ function readRecap(file=findBundle()){
    const at=index.indexOf('movies\\cutscenes\\storybook\\'+name+'\0');
    if(at<0||at%304||index.readUInt32LE(at+280)!==index.readUInt32LE(at+284))return;
    const offset=Number(index.readBigUInt64LE(at+272));
-   if(Number.isSafeInteger(offset))return read(offset,Math.min(limit,index.readUInt32LE(at+280)));
+   const length=index.readUInt32LE(at+280);
+   if(Number.isSafeInteger(offset)&&length<=limit)return read(offset,length);
   }
   const subs=entry('subs\\st_1_ru.subs',4096)?.toString('utf16le');
-  const line=subs?.match(/^\d+,\s*\d+,\s*([^\r\n.]{1,220}\.)/m)?.[1];
-  if(!line?.includes('Белый Сад'))return;
-  const movie=entry('st_1.usm',9*1024*1024);
-  if(movie)return firstLine(movie,Buffer.from(line));
+  if(!subs)return;
+  const movie=entry('st_1.usm',32*1024*1024);
+  if(movie)return episode(movie,subs);
  }finally{fs.closeSync(fd);}
 }
 module.exports={readRecap};
