@@ -13,7 +13,7 @@ function Test-Checklist {
     if (!$savedPid -or $health.pid -ne [int]$savedPid) {
         throw 'Открыта другая версия чек-листа. Перезагрузите компьютер и запустите start.cmd из новой папки.'
     }
-    if ($health.version -in 2,3,4,5,6,7) {
+    if ($health.version -in 2,3,4,5,6,7,8) {
         $service = Get-CimInstance Win32_Process -Filter "ProcessId=$($health.pid)"
         $expected = Join-Path $root 'server\server.cjs'
         if ($service.Name -ne 'node.exe' -or !$service.CommandLine.Contains($expected)) {
@@ -23,7 +23,7 @@ function Test-Checklist {
         Wait-Process -Id $health.pid -Timeout 5 -ErrorAction SilentlyContinue
         return $false
     }
-    if ($health.version -ne 8) { throw 'Unsupported checklist version.' }
+    if ($health.version -ne 9) { throw 'Unsupported checklist version.' }
     return $true
 }
 try {

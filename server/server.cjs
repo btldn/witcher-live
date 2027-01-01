@@ -252,7 +252,7 @@ function createServer({dir=DEFAULT_DIR,port=PORT,update,readSteam=require('./ste
    return reply(clip?200:204,'application/octet-stream',clip?.clip);
   }
   if(url.pathname==='/api/checklist')return reply(200,'application/json; charset=utf-8',JSON.stringify({...data,powerTotals,questMaps,instance}));
-  if(url.pathname==='/api/health')return reply(200,'application/json',JSON.stringify({app:'witcher3-checklist',version:8,pid:process.pid,instance,update}));
+  if(url.pathname==='/api/health')return reply(200,'application/json',JSON.stringify({app:'witcher3-checklist',version:9,pid:process.pid,instance,update}));
   if(url.pathname==='/api/state')return reply(200,'application/json; charset=utf-8',JSON.stringify({...tracker.read(),markerTotals,steam:readSteam(url.searchParams.get('steam'))}));
   const route=routes.get(url.pathname);if(!route)return reply(404,'text/plain; charset=utf-8','Not found');
   try{reply(200,route[1],fs.readFileSync(path.join(__dirname,route[0])));}catch(error){reply(500,'text/plain; charset=utf-8','Не удалось открыть файл интерфейса.');}

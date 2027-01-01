@@ -1374,21 +1374,66 @@ function setupPlayTimer(){
  function total(now=Date.now()){
   return elapsed+(started===null?0:Math.max(0,(pausedAt??now)-started-skipped));
  }
+ const dayDialog=$('play-days'),dayButton=$('play-open'),list=$('day-list');
+ const shortDate=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'});
+ const fullDate=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+ let history=PlayDays.restore(),displayDay=null;
+ function showDays(now,overall){
+  const today=new Date(now),id=PlayDays.key(today);
+  if(displayDay===id&&$('day-total').textContent===overall)return;
+  const days=PlayDays.snapshot(history,pausedAt??now);
+  $('today-time').textContent=PlayDays.format(days[id]||0);
+  $('day-total').textContent=overall;
+  if(displayDay===id)return;
+  displayDay=id;
+  const yesterday=new Date(now);
+  yesterday.setDate(today.getDate()-1);
+  const previous=PlayDays.key(yesterday);
+  $('today-date').dateTime=id;
+  $('today-date').textContent=fullDate.format(today);
+  const rows=[];
+  for(const key of Object.keys(days).sort().reverse()){
+   if(key===id)continue;
+   const date=new Date(key+'T12:00:00');
+   const label=document.createElement('time'),value=document.createElement('span');
+   label.dateTime=key;
+   label.textContent=key===previous?'Вчера, '+shortDate.format(date):
+    (date.getFullYear()===today.getFullYear()?shortDate:fullDate).format(date);
+   value.textContent=PlayDays.format(days[key]);
+   const row=document.createElement('li');
+   row.className='day-line';
+   row.append(label,value);
+   rows.push(row);
+  }
+  list.replaceChildren(...rows);
+  list.hidden=!rows.length;
+  $('day-note').hidden=Object.values(days).reduce((sum,time)=>sum+time,0)===total(now);
+ }
+ dayButton.onclick=()=>{
+  dayDialog.showModal();
+  render();
+  list.scrollTop=0;
+ };
+ dayDialog.addEventListener('close',render);
  function tick(){
-  const seconds=Math.floor(total()/1000);
-  clock.textContent=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
-   .map(n=>String(n).padStart(2,'0')).join(':');
-  $('time-current').textContent=clock.textContent;
+  const now=Date.now(),text=PlayDays.format(total(now));
+  if(clock.textContent!==text||!dayButton.hasAttribute('aria-label')){
+   clock.textContent=text;
+   $('time-current').textContent=text;
+   dayButton.setAttribute('aria-label','Время по дням. Всего '+text);
+  }
+  if(dayDialog.open)showDays(now,text);
  }
  function render(){
   clearInterval(interval);
+  displayDay=null;
   tick();
   const running=started!==null&&pausedAt===null;
-  if(running)interval=setInterval(tick,250);
-  clock.parentElement.classList.toggle('running',running);
+  if(running||dayDialog.open)interval=setInterval(tick,running?250:1000);
+  dayButton.parentElement.classList.toggle('running',running);
   $('play-afk').hidden=pausedAt===null;
   toggle.textContent=started!==null?'Стоп':elapsed?'Дальше':'Старт';
-  reset.disabled=started!==null || !elapsed;
+  reset.disabled=started!==null || (!elapsed&&!Object.keys(history.days).length);
   $('afk-hint').hidden=!afk.checked;
  }
  function message(text){
@@ -1398,6 +1443,7 @@ function setupPlayTimer(){
  function load(){
   try{
    const state=JSON.parse(localStorage.getItem(key));
+   history=PlayDays.restore(state??{});
    elapsed=state?.elapsed??0;
    started=state?.started??null;
    skipped=state?.skipped??0;
@@ -1410,7 +1456,8 @@ function setupPlayTimer(){
  }
  function save(){
   render();
-  try{localStorage.setItem(key,JSON.stringify({elapsed,started,skipped,pausedAt,exit:onExit.checked,afk:afk.checked}));}
+  try{localStorage.setItem(key,JSON.stringify({elapsed,started,skipped,pausedAt,
+   days:history.days,dayStart:history.from,exit:onExit.checked,afk:afk.checked}));}
   catch{clock.title='Время сохранится только до закрытия страницы';}
  }
  function request(params){
@@ -1418,7 +1465,8 @@ function setupPlayTimer(){
    method:'POST',headers:{'X-Checklist-Action':'playtime'},signal:AbortSignal.timeout(6000)
   });
  }
- function rebase(next,keepPause=false){
+ function rebase(next,keepPause=false,end=next??Date.now()){
+  PlayDays.finish(history,pausedAt??end,next);
   if(started!==null&&started!==next)request({started}).catch(()=>{});
   started=next;
   skipped=0;
@@ -1442,11 +1490,12 @@ function setupPlayTimer(){
        (result.pausedAt!==null&&!Number.isSafeInteger(result.pausedAt))||
        (result.stoppedAt!==null&&!Number.isSafeInteger(result.stoppedAt)))throw Error();
     const changed=skipped!==result.skipped||pausedAt!==result.pausedAt;
+    if(result.skipped>skipped)PlayDays.resume(history,result.breaks||[]);
     skipped=result.skipped;
     pausedAt=result.pausedAt;
     if(result.stoppedAt!==null){
      elapsed=total(result.stoppedAt);
-     rebase(null);
+     rebase(null,false,result.stoppedAt);
      message('Игра закрыта. Чтобы продолжить отсчёт, нажми «Дальше».');
      return;
     }
@@ -1541,12 +1590,14 @@ function setupPlayTimer(){
  toggle.onclick=()=>{
   if(started===null)rebase(Date.now());
   else{
-   elapsed=total();
-   rebase(null);
+   const now=Date.now();
+   elapsed=total(now);
+   rebase(null,false,now);
   }
  };
  reset.onclick=()=>{
-  if(!confirm('Сбросить накопленное время в игре?')) return;
+  if(!confirm('Сбросить общее время в игре и историю по дням?'))return;
+  history=PlayDays.restore();
   elapsed=0;
   rebase(null);
  };

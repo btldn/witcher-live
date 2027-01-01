@@ -58,7 +58,7 @@ function observe(afk,receive,failed){
 // throttling. Send absolute totals so repeat polls and multiple tabs are safe.
 function session({started,exit,afk,skipped,pausedAt}){
  let last=started,seen=false;
- const state={status:'starting',skipped,pausedAt,stoppedAt:null};
+ const state={status:'starting',skipped,pausedAt,stoppedAt:null,breaks:[]};
  function sample(now,kind,activity){
   if(state.stoppedAt!==null||now<started)return;
   state.status=kind==='playing'?'playing':'waiting';
@@ -71,6 +71,8 @@ function session({started,exit,afk,skipped,pausedAt}){
    if(state.pausedAt===null&&(active?activity:now)-last>=idleLimit)state.pausedAt=last;
    if(active){
     if(state.pausedAt!==null){
+     // A background tab may miss the entire pause, including a midnight boundary.
+     state.breaks.push([state.pausedAt,activity]);
      state.skipped+=activity-state.pausedAt;
      state.pausedAt=null;
     }
