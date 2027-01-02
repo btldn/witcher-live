@@ -1465,8 +1465,9 @@ function setupPlayTimer(){
    method:'POST',headers:{'X-Checklist-Action':'playtime'},signal:AbortSignal.timeout(6000)
   });
  }
- function rebase(next,keepPause=false,end=next??Date.now()){
+ function rebase(next,keepPause=false,end=next??Date.now(),adjustment=0){
   PlayDays.finish(history,pausedAt??end,next);
+  if(adjustment)PlayDays.adjust(history,end,adjustment);
   if(started!==null&&started!==next)request({started}).catch(()=>{});
   started=next;
   skipped=0;
@@ -1582,9 +1583,9 @@ function setupPlayTimer(){
  $('time-cancel').onclick=closeEditor;
  form.onsubmit=event=>{
   event.preventDefault();
-  const now=Date.now();
-  elapsed=Math.max(0,total(now)+(draft()-initial)*1000);
-  rebase(started===null?null:now,pausedAt!==null);
+  const now=Date.now(),before=total(now);
+  elapsed=Math.max(0,before+(draft()-initial)*1000);
+  rebase(started===null?null:now,pausedAt!==null,now,elapsed-before);
   closeEditor();
  };
  toggle.onclick=()=>{

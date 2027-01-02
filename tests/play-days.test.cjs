@@ -17,7 +17,7 @@ test('Keep the legacy clock separate and count only the active span',()=>{
  assert.deepEqual(days.snapshot(resumed,midnight+22*minute),{[today]:2*minute});
 });
 
-test('Sum segments without counting pauses, re-renders, reloads or manual adjustments',()=>{
+test('Sum segments without counting pauses, re-renders or reloads',()=>{
  const h=days.restore({started:midnight});
  days.finish(h,midnight+minute);
  days.finish(h,midnight+2*minute,midnight+2*minute);
@@ -27,6 +27,32 @@ test('Sum segments without counting pauses, re-renders, reloads or manual adjust
  const loaded=days.restore({days:h.days,dayStart:h.from,started:h.from,elapsed:10000000});
  days.finish(loaded,end);
  assert.deepEqual(days.snapshot(loaded,end+minute),{[today]:4*minute+185});
+});
+
+test('Manual edits change today by the delta only and survive reload',()=>{
+ const h=days.restore({elapsed:100*minute,days:{[yesterday]:10*minute}});
+ days.adjust(h,midnight,30*minute);
+ const saved=days.restore({elapsed:130*minute,days:h.days});
+ assert.deepEqual(days.snapshot(saved,midnight),{[yesterday]:10*minute,[today]:30*minute});
+ days.adjust(saved,midnight,-35*minute);
+ assert.deepEqual(saved.days,{[yesterday]:10*minute});
+});
+
+test('Commit a running span once before editing across midnight',()=>{
+ const h=days.restore({started:midnight-5*minute});
+ const edit=midnight+2*minute;
+ days.finish(h,edit,edit);
+ days.adjust(h,edit,-minute);
+ const after=days.restore({started:edit,dayStart:h.from,days:h.days});
+ assert.deepEqual(days.snapshot(after,edit+minute),{[yesterday]:5*minute,[today]:2*minute});
+});
+
+test('A paused session credits the edit date without counting idle time',()=>{
+ const h=days.restore({started:midnight-10*minute});
+ const edit=midnight+20*minute;
+ days.finish(h,midnight-3*minute,edit);
+ days.adjust(h,edit,15*minute);
+ assert.deepEqual(days.snapshot(h,edit),{[yesterday]:7*minute,[today]:15*minute});
 });
 
 test('Partition by local dates, omit the zero-length day at midnight',()=>{

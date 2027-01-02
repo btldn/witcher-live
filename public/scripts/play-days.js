@@ -41,6 +41,13 @@
   add(history.days,history.from,until);
   history.from=next;
  }
+ // Apply after finishing the live span. A correction belongs to the local
+ // date of the edit, even if an AFK pause started on the previous day.
+ function adjust(history,now,delta){
+  const id=key(new Date(now)),ms=(history.days[id]||0)+delta;
+  if(ms>0)history.days[id]=ms;
+  else delete history.days[id];
+ }
  function resume(history,breaks){
   for(const [begin,end] of breaks){
    if(history.from===null||end<=history.from)continue;
@@ -52,5 +59,5 @@
   add(days,history.from,until);
   return days;
  }
- return {key,format,restore,finish,resume,snapshot};
+ return {key,format,restore,finish,adjust,resume,snapshot};
 });
