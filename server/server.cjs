@@ -82,6 +82,14 @@ function questState(save,stem,journal){
     save.raw?.includes('quests\\minor_quests\\mq1015_lynch\\lynch_01\\after_hanging\\soldier_hanged')){
   return {status:'done',done:true,label:'Встреча завершена'};
  }
+ // Losing a bout can leave the lesson out of the journal even after Rosa's invitation.
+ // Wait for the end of Broken Flowers and never override an actual journal entry.
+ if(!entry&&stem==='mq3036rosaromance'){
+  const seen=key=>save.facts?.[key]?.some(n=>n>0);
+  if(seen('q304_rosa_visited')&&seen('q304_completed')&&seen('q304_geralt_lost_sparing')){
+   return {status:'missed',done:false,label:'Пропущено',detail:'Игра засчитала поражение в спарринге с Розой. Для уроков нужно выиграть оба поединка.'};
+  }
+ }
  if(!entry)return {status:'not-started',done:false,label:'Не начато'};
  return ({JS_Success:{status:'done',done:true,label:'Завершено'},JS_Active:{status:'active',done:false,label:'В процессе'},JS_Failed:{status:'failed',done:false,label:'Провалено'},JS_Inactive:{status:'inactive',done:false,label:'Не активно'}})[entry.status]||{...UNKNOWN};
 }

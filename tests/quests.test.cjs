@@ -24,6 +24,21 @@ test('Every quest has a separate journal and supports all states',()=>{
  }
 });
 const empty={raw:Buffer.alloc(0),names:[],facts:{},journal:[]};
+test('Only a confirmed loss after the visit and Broken Flowers can mark Fencing Lessons missed',()=>{
+ const stem='mq3036rosaromance';
+ const facts={q304_completed:[1],q304_rosa_visited:[1],q304_geralt_lost_sparing:[1]};
+ const save={...empty,facts};
+ const result=analyze(save)['quest-661'];
+ assert.equal(result.status,'missed');
+ assert.equal(result.done,false);
+ for(const key of Object.keys(facts)){
+  assert.equal(questState({...save,facts:{...facts,[key]:[0]}},stem).status,'not-started');
+ }
+ for(const [status,kind] of Object.entries({JS_Success:'done',JS_Active:'active',JS_Failed:'failed',JS_Inactive:'inactive'})){
+  assert.equal(questState({...save,journal:[{resource:resource(stem),status}]},stem).status,kind);
+ }
+});
+
 test('Lynch Mob counts a resolved encounter without a named journal entry only after dialogue',()=>{
  const stem='mq1015lynch';
  const raw=Buffer.from('quests\\minor_quests\\mq1015_lynch\\lynch_01\\after_hanging\\soldier_hanged');

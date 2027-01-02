@@ -24,6 +24,20 @@ test('A camp reference before the serialized container does not hide the skull',
  assert.equal(skullState({names,raw}).done,false);
 });
 
+test('Quest review separates failures, missed lessons and uncertain deadlines across regions',()=>{
+ const code=fs.readFileSync(require.resolve('../public/scripts/client.js'),'utf8');
+ const context=vm.createContext({storyTitle:'Сюжетные задания'});
+ vm.runInContext(code.slice(code.indexOf('function questOutcomes('),code.indexOf('function renderOutcomes(')),context);
+ const groups=[{region:'novigrad',title:'Заказы',items:['a','b','c','d','e','f'].map(id=>[id,id,'',false,'',id]).concat([['other','Карта']])}];
+ const story=[{id:'plot',title:'Сюжет',region:'velen'},{id:'hidden',title:'Неизвестно',region:'velen'}];
+ const risks=new Map(['a','b','c','d','e'].map(id=>[id,{late:true,text:'Срок'}]));
+ const states={a:{status:'failed'},b:{status:'missed'},c:{status:'not-started'},d:{status:'done'},e:{status:'active'},f:{status:'not-started'},other:{status:'failed'},plot:{status:'failed'},hidden:{status:'inactive'}};
+ const rows=context.questOutcomes(groups,story,states,risks);
+ assert.deepEqual(Array.from(rows,r=>[r.id,r.kind]),[['a','failed'],['b','missed'],['c','uncertain'],['plot','failed']]);
+ assert.equal(rows[3].region,'velen');
+ assert.equal(context.questOutcomes(groups,story,null,risks).length,0);
+});
+
 test('Invalid imports leave existing marks intact and legacy imports still work',()=>{
  const code=fs.readFileSync(require.resolve('../public/scripts/client.js'),'utf8');
  const writes=[];

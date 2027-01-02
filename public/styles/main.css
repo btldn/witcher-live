@@ -423,6 +423,19 @@ details[open]>.chain-summary>.chain-chevron,.chain-future[open]>summary>.chain-c
 .story-active li{background:#e9a50e16}
 .story-active .story-mark{color:#f5b617;-webkit-text-stroke:1px #81500b}
 .story-failed{--accent:#882a1b}
+.outcomes .story-list{padding-top:10px}
+.outcome-link{
+ display:grid;grid-template-columns:20px minmax(0,1fr) 18px;align-items:center;
+ gap:10px;width:100%;min-height:44px;padding:12px 6px;text-align:left;color:inherit;
+ font-size:22px;line-height:1.2
+}
+.outcome-link+.outcome-link{border-top:1px solid var(--line,#62432629)}
+.outcome-link .story-note,.outcome-link strong{display:block}
+.outcome-link strong{font-weight:500}
+.outcome-link .story-mark{color:var(--accent);font-weight:700;-webkit-text-stroke:0}
+.outcome-link:is(:hover,:focus-visible){background:var(--hover,#8b531215)}
+.outcome-link:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.outcome-link .chain-chevron{color:var(--accent)}
 .story-done{--accent:#345129}
 .story-done .story-mark{font-weight:700}
 .story-future,.story-unknown{color:#5f4931}

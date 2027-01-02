@@ -42,6 +42,7 @@ function showMarkers(){
  $('marker-count').textContent=(stats?.cleared??'—')+' из '+(total??'—');
 }
 function switchRegion(id){
+ const followOutcomes=groups[selected]?.title===outcomeTitle;
  const followStory=groups[selected]?.title===storyTitle;
  resetStory();
  const followGwent=groups[selected]?.title==='Гвинт';
@@ -56,6 +57,10 @@ function switchRegion(id){
   sections.unshift({title:storyTitle,region:id,items:[]});
   selected=followStory?0:selected+1;
  }
+ const outcomeIndex=sections.filter(g=>[storyTitle,'Дополнительные задания','Ведьмачьи заказы'].includes(g.title)).length;
+ sections.splice(outcomeIndex,0,{title:outcomeTitle,region:id,items:[]});
+ if(followOutcomes)selected=outcomeIndex;
+ else if(selected>=outcomeIndex)selected++;
  if(followTrade)selected=sections.length;
  if(followMap)selected=sections.length+1;
  items=sections.flatMap(group=>group.items);
@@ -188,6 +193,7 @@ function updateRegionChecks(){
 function restoreFocus(id){const input=document.querySelector('[data-id="'+id+'"]');if(input){for(let details=input.closest('details');details;details=details.parentElement.closest('details'))details.open=true;input.focus();}else $('filter').focus();}
 let selected=0;
 const storyTitle='Сюжетные задания';
+const outcomeTitle='Пропуски и провалы';
 let storyQuests=[],storyGlobal=false,storyReveal=false;
 
 function resetStory(){
@@ -212,38 +218,43 @@ function storyList(allRegions,reveal,hideDone){
  }
  return result;
 }
-function renderStory(section){
- const view=storyList(storyGlobal,storyReveal,hide);
- const make=(tag,cls,text)=>{
-  const node=document.createElement(tag);
-  node.className=cls;
-  if(text!==undefined)node.textContent=text;
-  return node;
- };
- const panel=make('div','story');
- const scope=make('div','gw-switch story-switch');
+function journalNode(tag,cls,text){
+ const node=document.createElement(tag);
+ node.className=cls;
+ if(text!==undefined)node.textContent=text;
+ return node;
+}
+function regionTabs(prefix,label,global,onChange){
+ const scope=journalNode('div','gw-switch story-switch');
  scope.setAttribute('role','group');
- scope.setAttribute('aria-label','Регионы сюжета');
- const list=make('div','story-list');
- list.id='story-list';
- function redraw(key){
-  const top=$('pages').scrollTop;
-  render();
-  $('pages').scrollTop=top;
-  document.getElementById(key)?.focus({preventScroll:true});
- }
- for(const [global,label] of [[false,regions[current]],[true,'Все регионы']]){
-  const btn=make('button','',label);
-  btn.id=global?'story-global':'story-local';
-  btn.setAttribute('aria-pressed',String(storyGlobal===global));
-  btn.setAttribute('aria-controls',list.id);
+ scope.setAttribute('aria-label',label);
+ for(const [all,title] of [[false,regions[current]],[true,'Все регионы']]){
+  const btn=journalNode('button','',title);
+  btn.id=prefix+(all?'-global':'-local');
+  btn.setAttribute('aria-pressed',String(global===all));
+  btn.setAttribute('aria-controls',prefix+'-list');
   btn.onclick=()=>{
-   if(storyGlobal===global)return;
-   storyGlobal=global;storyReveal=false;redraw(btn.id);
+   if(global===all)return;
+   onChange(all);
+   redrawJournal(btn.id);
   };
   scope.append(btn);
  }
- panel.append(scope);
+ return scope;
+}
+function redrawJournal(key){
+ const top=$('pages').scrollTop;
+ render();
+ $('pages').scrollTop=top;
+ $(key)?.focus({preventScroll:true});
+}
+function renderStory(section){
+ const view=storyList(storyGlobal,storyReveal,hide);
+ const make=journalNode;
+ const panel=make('div','story');
+ const list=make('div','story-list');
+ list.id='story-list';
+ panel.append(regionTabs('story','Регионы сюжета',storyGlobal,all=>{storyGlobal=all;storyReveal=false;}));
  const info=make('div','story-info');
  const text=make('div','story-status');
  text.setAttribute('role','status');
@@ -257,7 +268,7 @@ function renderStory(section){
   btn.setAttribute('aria-expanded',String(storyReveal));
   btn.setAttribute('aria-controls',list.id);
   if(!storyReveal)btn.append(make('span','','Возможны спойлеры'));
-  btn.onclick=()=>{storyReveal=!storyReveal;redraw(btn.id);};
+  btn.onclick=()=>{storyReveal=!storyReveal;redrawJournal(btn.id);};
   info.append(btn);
  }
  panel.append(info);
@@ -276,6 +287,7 @@ function renderStory(section){
   const ul=make('ul','');
   for(const row of rows){
    const li=make('li','');
+   li.id='entry-'+row.id;li.tabIndex=-1;
    const mark=make('span','story-mark',({done:'✓',failed:'×',active:'◆',future:'◇',unknown:'?'})[key]);
    mark.setAttribute('aria-hidden','true');
    li.append(mark,make('span','story-name',row.title));
@@ -288,9 +300,60 @@ function renderStory(section){
 }
 
 
+// A deadline is a warning, not proof of failure. Only the save can confirm an outcome.
+function questOutcomes(groups,story,states,risks){
+ const results=[];
+ if(!states)return results;
+ function add(id,title,region,section){
+  const state=states[id],risk=risks.get(id);
+  if(!state)return;
+  if(state.status==='failed'||state.status==='missed'){
+   results.push({id,title,region,section,kind:state.status,detail:state.detail});
+  }else if(risk?.late&&['not-started','inactive'].includes(state.status)){
+   results.push({id,title,region,section,kind:'uncertain',detail:risk.text});
+  }
+ }
+ for(const group of groups)for(const [id,title,,,,stem] of group.items){
+  if(stem&&group.region)add(id,title,group.region,group.title);
+ }
+ for(const q of story)add(q.id,q.title,q.region,storyTitle);
+ return results;
+}
+function renderOutcomes(section,entries){
+ const make=journalNode,panel=make('div','story outcomes'),list=make('div','story-list');
+ list.id='outcomes-list';
+ panel.append(regionTabs('outcomes','Регионы заданий',storyGlobal,all=>{storyGlobal=all;}));
+ if(!live)list.append(make('p','story-note','Нет данных сохранения. Нажми «Обновить».'));
+ else if(!entries.length)list.append(make('p','story-note','В сохранении не обнаружено пропусков или провалов.'));
+ for(const [kind,label,mark] of [['failed','Провалено','×'],['missed','Пропущено','×'],['uncertain','Под вопросом','?']]){
+  const rows=entries.filter(row=>row.kind===kind);
+  if(!rows.length)continue;
+  const block=make('div','story-group '+(kind==='uncertain'?'story-active':'story-failed'));
+  const heading=make('h3','',label);
+  heading.append(make('span','',String(rows.length)));
+  block.append(heading);
+  if(kind==='uncertain')block.append(make('p','story-note','Срок мог пройти. В журнале игры нет отметки о провале.'));
+  for(const entry of rows){
+   const button=make('button','outcome-link'),copy=make('span','story-name');
+   const icon=make('span','story-mark',mark);
+   icon.setAttribute('aria-hidden','true');
+   copy.append(make('span','chain-origin',(storyGlobal?regions[entry.region]+' · ':'')+entry.section),make('strong','',entry.title));
+   if(entry.detail)copy.append(make('span','story-note',entry.detail));
+   button.type='button';
+   button.append(icon,copy);
+   appendChevron(button);
+   button.onclick=()=>openWorldEntry({...entry,done:checkedForChain(entry.id)});
+   block.append(button);
+  }
+  list.append(block);
+ }
+ panel.append(list);section.append(panel);
+}
+
 function setupJournal(){
  const categories={
   [storyTitle]:['story','Задания'],
+  [outcomeTitle]:['outcomes','Задания'],
   'Дополнительные задания':['fire','Задания'],
   'Ведьмачьи заказы':['well','Задания'],
   'Охота за сокровищами':['dirty','Исследование'],
@@ -303,6 +366,7 @@ function setupJournal(){
   'Мои заметки':['notes','Полезное']
  };
  const icons={
+  outcomes:'M5 3h14v18l-7-4-7 4zm4 4 6 6m0-6-6 6',
   trade:'M12 3v17m-5 1h10M3 7l9-2 9 2M5 7l-4 8h8L5 7m14 0-4 8h8l-4-8M1 15q4 6 8 0m6 0q4 6 8 0',
   story:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
   fire:'M6 3h13a2 2 0 0 1 2 2v2h-4m2-4a2 2 0 0 0-2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2h10v2a2 2 0 0 0 2 2M6 17V3m3 5h5m-5 4h4',
@@ -493,11 +557,14 @@ function render(){
  WorldMap.clear();
  root.replaceChildren();
  const progress=progressFor(items);
+ const outcomes=questOutcomes(catalog,storyQuests,live?.states,deadlines);
+ const localOutcomes=outcomes.filter(row=>row.region===current);
+ const reviewing=groups[selected].title===outcomeTitle;
  const notes=selected===groups.length-1;
  const trade=groups[selected].title===Merchants.title;
  const world=groups[selected].title===WorldMap.title;
  $('notes').hidden=$('format').hidden=!notes;
- $('filter').hidden=notes||trade;
+ $('filter').hidden=notes||trade||reviewing;
  $('filter').setAttribute('aria-pressed',String(hide));
  $('goods').hidden=!trade;
  $('filter').textContent=hide?(groups[selected].title===storyTitle?'Показать завершённые':'Показать всё'):'Скрыть выполненные';
@@ -512,6 +579,11 @@ function render(){
  $('heading').textContent=groups[selected].title;
  groups.forEach(({button,count,items},index)=>{
   button.setAttribute('aria-current',String(index===selected));
+  if(groups[index].title===outcomeTitle){
+   count.textContent=live?String(localOutcomes.length):'—';
+   count.title='В этом регионе, включая задания под вопросом';
+   return;
+  }
   if(groups[index].title===storyTitle){
    const local=storyList(false,false,false);
    count.textContent=local.opened?local.completed+' / '+local.opened:'';
@@ -527,7 +599,8 @@ function render(){
  const header=document.createElement('header');
   if(group.note){const p=document.createElement('p');p.textContent=group.note;header.append(p);}section.append(header);
   let visible=0,hasLockedStory=false;
-  showDeadlines(notes||world?[]:urgentEntries());
+  showDeadlines(notes||world||reviewing?[]:urgentEntries());
+  if(reviewing){renderOutcomes(section,storyGlobal?outcomes:localOutcomes);visible++;}
   if(trade){
    Merchants.render(section,current,$('goods'),id=>itemStatus(id)?.status==='done'||checkedForChain(id),switchRegion,regions);
    visible++;
@@ -539,7 +612,7 @@ function render(){
    visible++;
   }
   const grouped=group.title==='Дополнительные задания';
-  const buckets=new Map([['active','В процессе'],['failed','Провалено'],['new','Не начато'],['unknown','Нужна проверка'],['done','Завершено']].map(([key,label])=>[key,{label,rows:[]}]));
+  const buckets=new Map([['active','В процессе'],['failed','Провалено'],['missed','Пропущено'],['new','Не начато'],['unknown','Нужна проверка'],['done','Завершено']].map(([key,label])=>[key,{label,rows:[]}]));
   function appendQuest(node,status){
    if(grouped)buckets.get(status).rows.push(node);
    else section.append(node);
@@ -559,7 +632,7 @@ function render(){
    if(hide&&isChecked(item))continue;
    const status=itemStatus(item[0])?.status;
    const row=makeQuestRow(item);
-   appendQuest(row,isChecked(item)?'done':status==='active'||status==='failed'?status:!status||status==='unknown'?'unknown':'new');
+   appendQuest(row,isChecked(item)?'done':['active','failed','missed'].includes(status)?status:!status||status==='unknown'?'unknown':'new');
   }
   if(grouped)for(const [key,{label,rows}] of buckets){
    if(!rows.length)continue;
@@ -568,7 +641,7 @@ function render(){
     const badge=node.querySelector('.badge');
     if(badge&&!badge.children.length&&badge.textContent===label&&!node.querySelector('.manual-label'))badge.remove();
    }
-   block.className='story-group story-'+key+' quest-list';
+   block.className='story-group story-'+(key==='missed'?'failed':key)+' quest-list';
    heading.textContent=label;count.textContent=rows.length;
    heading.append(count);block.append(heading,...rows);section.append(block);
   }
@@ -637,7 +710,7 @@ function makeQuestRow(item,stepState=null,sectionName='',reference=false){
    if(status?.steam||reference)input.disabled=true;
    input.onchange=()=>updateCheck(id,input.checked);
    const content=document.createElement('span'),name=document.createElement('span'),tag=document.createElement('span'),sub=document.createElement('span');name.className='title';name.textContent=title;
-   const unknown=!status||status.done===null;tag.className='badge'+(deferred?' deferred':status?.status==='failed'?' failed':unknown?' unknown':status.status==='active'?' in-progress':status.done?' complete':' neutral');
+   const unknown=!status||status.done===null;tag.className='badge'+(deferred?' deferred':['failed','missed'].includes(status?.status)?' failed':unknown?' unknown':status.status==='active'?' in-progress':status.done?' complete':' neutral');
    const manual=!reference&&hasManual(id);
    tag.textContent=deferred?progressRules[id].label:status?.status==='unknown'&&id!=='power'?'Ручная проверка':status?.label||'Проверка…';
    if(!unknown)tag.title=status.steam?'Steam':'В сохранении';
@@ -662,6 +735,10 @@ function makeQuestRow(item,stepState=null,sectionName='',reference=false){
     risk.textContent=({missable:'Можно пропустить',anytime:'Без сюжетного срока',quest:'За задание',story:'По сюжету'})[guide.risk];
     content.append(risk);
     if(reference&&!status){tag.textContent='Статус Steam недоступен';tag.className='badge unknown';}
+   }
+   if(status?.status==='missed'){
+    sub.textContent=status.detail;
+    tag.title='По условиям задания и данным сохранения';
    }
    if(deferred)sub.textContent=progressRules[id].detail;
    if(stepState?.future){tag.textContent=stepState.label;tag.className='badge chain-future-badge';if(stepState.detail)sub.textContent=stepState.detail;}
