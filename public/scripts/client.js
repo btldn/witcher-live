@@ -275,7 +275,7 @@ function renderStory(section){
  if(!live&&!storyReveal)list.append(make('p','story-note','Нажми «Обновить», чтобы проверить последнее сохранение.'));
  if(live&&hide&&view.opened&&view.completed===view.opened)list.append(make('p','story-note','Все открытые задания завершены. Нажми «Показать завершённые», чтобы увидеть их.'));
  if(live&&!storyGlobal&&!view.opened&&!storyReveal)list.append(make('p','story-note','Во вкладке «Все регионы» можно посмотреть, какие задания открыты в других локациях.'));
- const labels={active:'В процессе',failed:'Провалено',done:'Завершено',future:'Не открыты',unknown:'Статус неизвестен'};
+ const labels={active:'В процессе',done:'Завершено',failed:'Провалено',future:'Не открыты',unknown:'Статус неизвестен'};
  for(const [key,label] of Object.entries(labels)){
   const rows=view[key];
   if(!rows.length)continue;
@@ -612,7 +612,7 @@ function render(){
    visible++;
   }
   const grouped=group.title==='Дополнительные задания';
-  const buckets=new Map([['active','В процессе'],['failed','Провалено'],['missed','Пропущено'],['new','Не начато'],['unknown','Нужна проверка'],['done','Завершено']].map(([key,label])=>[key,{label,rows:[]}]));
+  const buckets=new Map([['active','В процессе'],['new','Не начато'],['unknown','Нужна проверка'],['done','Завершено'],['failed','Провалено'],['missed','Пропущено']].map(([key,label])=>[key,{label,rows:[]}]));
   function appendQuest(node,status){
    if(grouped)buckets.get(status).rows.push(node);
    else section.append(node);
